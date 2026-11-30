@@ -1,3 +1,4 @@
+import { scheduleAlertChecks } from './modules/alerts/check-job.js';
 import { createAgentResponder } from './modules/conversation/agent/agent-responder.js';
 import { createAnthropicLlmClient } from './modules/conversation/agent/anthropic-client.js';
 import type { ToolContext } from './modules/conversation/tools/tool.js';
@@ -11,16 +12,32 @@ import { oauthRedirectUri } from './modules/mercadopago/oauth.js';
 import type { MercadoPagoRoutesOptions } from './modules/mercadopago/routes.js';
 import { createWhatsAppClient } from './modules/whatsapp/client.js';
 import { withRecipientOverride } from './modules/whatsapp/recipient-override.js';
+import { alertAccountChanges, alertFailedDeliveries } from './modules/whatsapp/webhook-alerts.js';
 import type { WhatsAppWebhookOptions } from './modules/whatsapp/webhook-routes.js';
 import { chooseConversationMode } from './conversation-mode.js';
 import { buildServer } from './server.js';
 import { DEFAULT_GRAPH_API_VERSION, loadConfig } from './shared/config.js';
 import { createDatabase } from './shared/db.js';
+import { installFatalErrorHandlers } from './shared/fatal-errors.js';
 import { createLogger } from './shared/logger.js';
+import { flushSentry, initSentry, reportException } from './shared/sentry.js';
 import { buildWorker, type WorkerDependencies } from './worker.js';
 
 const config = loadConfig(process.env);
 const logger = createLogger(config);
+
+// Sentry (10.2): errores y alertas (10.3). Primero que nada, para que lo que falle al arrancar llegue.
+if (config.sentryDsn) {
+  initSentry({ dsn: config.sentryDsn, environment: config.nodeEnv });
+} else {
+  logger.warn('Sin SENTRY_DSN los errores y las alertas quedan solo en el log');
+}
+installFatalErrorHandlers({
+  logger,
+  report: reportException,
+  flush: () => flushSentry(),
+  exit: (code) => process.exit(code),
+});
 const database = createDatabase(config.databaseUrl);
 
 // Sin este handler, un error en una conexión inactiva del pool tira abajo el proceso.
@@ -40,10 +57,9 @@ const whatsappWebhook: WhatsAppWebhookOptions | undefined = config.whatsapp
           ...(config.notificationsNumber ? { notificationsPhoneNumberId: config.notificationsNumber.phoneNumberId } : {}),
         });
         log[counts.unknownNumber > 0 ? 'warn' : 'info'](counts, 'Webhook de WhatsApp guardado');
-        for (const failure of failedDeliveries) {
-          log.warn(failure, 'Meta no pudo entregar un mensaje');
-        }
+        alertFailedDeliveries(logger, failedDeliveries);
       },
+      onAccountChanges: (changes) => alertAccountChanges({ db: database.db, logger }, changes),
     }
   : undefined;
 if (!whatsappWebhook) {
@@ -175,9 +191,10 @@ const worker = buildWorker({
 
 const server = buildServer({
   logger,
-  healthChecks: { database: database.ping, worker: worker.check },
+  healthChecks: { database: database.ping, worker: worker.check, queue: worker.queueCheck },
   ...(whatsappWebhook ? { whatsappWebhook } : {}),
   ...(mercadoPagoRoutes ? { mercadoPago: mercadoPagoRoutes } : {}),
+  reportError: reportException,
 });
 server.addHook('onClose', () => database.close());
 
@@ -189,6 +206,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     worker
       .stop()
       .then(() => server.close())
+      .then(() => flushSentry())
       .then(
         () => process.exit(0),
         (error: unknown) => {
@@ -198,6 +216,10 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
       );
   });
 }
+
+// La revisión de alertas de cada negocio activo (10.3) arranca ahora y se reprograma sola.
+const alertChecks = await scheduleAlertChecks(database.db, new Date());
+logger.info({ tenants: alertChecks }, 'Revisión de alertas programada');
 
 worker.start();
 await server.listen({ host: config.host, port: config.port });

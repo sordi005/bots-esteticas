@@ -2,10 +2,12 @@ import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   claimJobs,
+  failExpiredJobs,
   completeJob,
   EXPIRED_LEASE_ERROR,
   failJob,
   scheduleJob,
+  scheduleJobs,
   type ClaimedJob,
 } from '../../src/modules/jobs/queue.js';
 import { scheduledJobs } from '../../src/modules/jobs/schema.js';
@@ -129,6 +131,28 @@ describe('scheduleJob: una fila por tarea y clave (sección 6.7)', () => {
   });
 });
 
+describe('scheduleJobs: varias tareas en una sola consulta', () => {
+  it('crea las nuevas y actualiza las existentes con las mismas reglas que scheduleJob', async () => {
+    await schedule('en-curso', at(0));
+    await claimOne(at(0));
+    await schedule('pendiente', at(30));
+
+    await scheduleJobs(db, [
+      { tenantId, kind: 'process_conversation', key: 'nueva', runAt: at(10) },
+      { tenantId, kind: 'process_conversation', key: 'pendiente', runAt: at(20) },
+      { tenantId, kind: 'process_conversation', key: 'en-curso', runAt: at(20) },
+    ]);
+
+    expect(await readJob('nueva')).toMatchObject({ status: 'pending', runAt: at(10) });
+    expect(await readJob('pendiente')).toMatchObject({ status: 'pending', runAt: at(20) });
+    expect(await readJob('en-curso')).toMatchObject({ status: 'running', rerunAt: at(20) });
+  });
+
+  it('sin tareas no hace nada', async () => {
+    await expect(scheduleJobs(db, [])).resolves.toBeUndefined();
+  });
+});
+
 describe('claimJobs: tomar las tareas vencidas', () => {
   it('toma solo las vencidas y las marca en ejecución, con plazo y token de bloqueo', async () => {
     await schedule('vencida', at(0), { conversationId: 'c-1' });
@@ -201,6 +225,9 @@ describe('claimJobs: tomar las tareas vencidas', () => {
     }
 
     expect(await claim(now)).toEqual([]);
+    const expired = await failExpiredJobs(db, { kinds: ['process_conversation'], now, maxAttempts: MAX_ATTEMPTS });
+
+    expect(expired).toEqual([expect.objectContaining({ tenantId, kind: 'process_conversation', key: 'conversacion-1' })]);
     expect(await readJob('conversacion-1')).toMatchObject({
       status: 'failed',
       lastError: EXPIRED_LEASE_ERROR,

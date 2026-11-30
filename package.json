@@ -32,10 +32,12 @@
     "owner:phone": "tsx --env-file-if-exists=.env src/cli/set-owner-phone.ts",
     "whatsapp:templates": "tsx --env-file-if-exists=.env src/cli/check-templates.ts",
     "mercadopago:connect": "tsx --env-file-if-exists=.env src/cli/connect-mercadopago.ts",
-    "calendar:connect": "tsx --env-file-if-exists=.env src/cli/connect-calendar.ts"
+    "calendar:connect": "tsx --env-file-if-exists=.env src/cli/connect-calendar.ts",
+    "alert:test": "tsx --env-file-if-exists=.env src/cli/alert-test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.131.0",
+    "@sentry/node": "11.15.0",
     "drizzle-orm": "0.45.3",
     "fastify": "5.12.5",
     "pg": "8.23.0",
