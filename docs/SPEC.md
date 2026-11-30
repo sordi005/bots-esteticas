@@ -1,6 +1,6 @@
 # Asistente de WhatsApp para estéticas — Especificación
 
-> **Estado:** borrador v0.21 · 27/11/2026 · Autor: Yordi
+> **Estado:** borrador v0.22 · 30/11/2026 · Autor: Yordi
 > **Nombre del producto:** a definir
 
 ## 0. Cómo leer este documento
@@ -1001,7 +1001,7 @@ Esto hay que revisarlo con alguien que sepa de la ley; lo que sigue es el punto 
 - El **negocio es el responsable** de los datos de sus clientas. **Yordi es el encargado del tratamiento** (los procesa por cuenta del negocio). Esto va en el contrato del servicio.
 - Verificar si corresponde inscribir la base de datos en la Agencia de Acceso a la Información Pública.
 - No se guardan datos sensibles (sección 4.9).
-- **[D] (H14)** Sentry (10.2) recibe errores del sistema, nunca datos de las clientas, y los guarda en la Unión Europea, que la normativa argentina considera con protección adecuada.
+- **[D] (H14)** Sentry (10.2) recibe errores del sistema, nunca datos de las clientas, y los guarda en la Unión Europea, que la normativa argentina considera con protección adecuada. Excepción: los chequeos del monitor externo (10.2) pueden guardarse fuera de esa región (Sentry lo avisa al crear el monitor); solo tienen la URL de `/health`, el código, la duración y su respuesta, sin datos de las clientas ni ids.
 - Retención [S]: los mensajes se borran a los 12 meses. Los turnos y métricas se conservan anonimizados.
 - Derecho de acceso y supresión: un comando del panel admin exporta o borra todos los datos de una clienta.
 - Política de privacidad breve, con un link que el asistente comparte si se la piden.
@@ -1018,7 +1018,7 @@ Logs estructurados en JSON. Cada línea lleva `tenant_id`, `conversation_id` o `
 
 - Endpoint `/health` que verifica la base de datos y el worker. **[D]** Responde `200` si todos los chequeos pasan y `503` si alguno falla o no responde a tiempo (valor inicial: 2 segundos). El cuerpo indica qué chequeo falló, sin el detalle del error (el detalle va al log). Los chequeos se agregan a medida que existen las piezas: la base desde H1 y el worker desde H6. **[S]** El worker está sano si completó una vuelta en los últimos 30 segundos.
 - **[D] Chequeo de la cola (H14):** `/health` también falla si la tarea pendiente más vieja venció hace más de **[S]** 2 minutos. Solo cuentan los tipos de tarea que el worker sabe ejecutar: una de un tipo sin handler esperaría para siempre. El chequeo del worker dice que la vuelta corre; este, que la cola avanza: con los 5 lugares ocupados por tareas colgadas, la vuelta sigue y no sale nada.
-- **[D] Monitor externo (H14):** Sentry Uptime revisa `/health` **[S]** cada 1 minuto y abre un issue después de 3 fallas seguidas (un `503` es una falla); la alerta llega como las de 10.3. Hasta que haya producción, apunta al túnel de desarrollo solo para la prueba del hito y después queda pausado.
+- **[D] Monitor externo (H14):** Sentry Uptime revisa `/health` **[S]** cada 1 minuto y abre un issue después de 3 fallas seguidas (un `503` es una falla); la alerta llega como las de 10.3. Hasta que haya producción, apunta al túnel de desarrollo solo para la prueba del hito y después queda pausado. Sus chequeos pueden guardarse fuera de la Unión Europea (9.2, decisión 60).
 - **[D] Sentry para excepciones (H14):** `@sentry/node`, solo errores, sin medición de rendimiento ni instrumentación automática (la integración de Fastify no documenta Fastify 5). Se inicializa al arrancar el servidor. Los errores `5xx` de Fastify los envía un manejador propio. Una excepción o una promesa rechazada sin capturar se envía, se registra como `fatal` y el proceso termina con código 1, para que lo reinicie quien lo supervisa. Sin `@sentry/profiling-node` ni `@sentry/cli`: traen binarios y scripts de instalación (6.8). Desde la 11, `@sentry/node` trae como dependencia el CLI nuevo de Sentry y un binario precompilado (`oxc-parser`, para sus plugins de empaquetado): no corren scripts de instalación y el servidor no los carga, así que se aceptan (revisado el 26/11/2026).
   - **[D]** Sin datos de las clientas: no se envían cuerpos, headers ni query de los pedidos (el cuerpo del webhook trae los mensajes), ni datos de usuario. Los mensajes de error pasan por el mismo filtro que los logs (10.1).
   - **[D]** Región: Unión Europea (9.2). Se elige al crear la organización y no se puede cambiar.
@@ -1027,7 +1027,7 @@ Logs estructurados en JSON. Cada línea lleva `tenant_id`, `conversation_id` o `
 
 ### 10.3 Alertas a Yordi [D]
 
-**[D] Cómo llega una alerta (H14):** cada alerta es un log de nivel `error` y un evento de Sentry con una huella fija: el tipo de alerta y el negocio, más el dato que la distingue (el proveedor, el tipo de tarea, el código de error). Sentry junta los eventos con la misma huella en un issue y le avisa a Yordi por email cuando aparece un issue nuevo o vuelve uno que estaba resuelto: un problema que se repite no manda un mail por vez. Una vez arreglado, se marca resuelto en Sentry. La alerta lleva solo ids (negocio, tarea, turno), nunca teléfonos, nombres ni textos de mensajes. No hay tabla de alertas propia ni otro canal.
+**[D] Cómo llega una alerta (H14):** cada alerta es un log de nivel `error` y un evento de Sentry con una huella fija: el tipo de alerta y el negocio, más el dato que la distingue (el proveedor, el tipo de tarea, el código de error). Sentry junta los eventos con la misma huella en un issue y le avisa a Yordi por email cuando aparece un issue nuevo o vuelve uno que estaba resuelto: un problema que se repite no manda un mail por vez. El aviso lo manda la regla que Sentry crea con el proyecto ("Send a notification for high priority issues"): avisa cuando marca un issue como de prioridad alta, y los de nivel `error` o `fatal` entran así (revisado el 30/11/2026). Si se edita la regla, las alertas tienen que seguir cubiertas: `pnpm alert:test` lo prueba. Una vez arreglado, se marca resuelto en Sentry. La alerta lleva solo ids (negocio, tarea, turno), nunca teléfonos, nombres ni textos de mensajes. No hay tabla de alertas propia ni otro canal.
 
 **[D]** Las revisiones periódicas las hace la tarea "revisar alertas", una por negocio, **[S]** cada 15 minutos. Al empezar programa la próxima vuelta, como la copia de bloqueos (6.7). **[D]** La primera la programa el servidor al arrancar, para cada negocio activo: un negocio nuevo entra con el próximo reinicio. Un negocio que deja de estar activo no se revisa y su tarea no vuelve.
 
@@ -1262,6 +1262,7 @@ El detalle del flujo de ramas, commits y PR está en `CLAUDE.md`.
 | 57 | Monitor externo con Sentry Uptime | UptimeRobot u otro servicio aparte | Un solo lugar, revisa cada minuto y la alerta llega igual que las demás. Sentry no corre en nuestro servidor: si este se cae, el monitor sigue |
 | 58 | Sentry en la Unión Europea | Estados Unidos | Para la Ley 25.326 la Unión Europea tiene protección adecuada (9.2); no se puede cambiar después |
 | 59 | Las alertas del webhook de Meta salen en el momento | Programar una tarea por cada cambio de cuenta | No guardan ni contestan nada: una alerta es un log con transporte. Una tarea sumaría una fila y una vuelta sin ganar nada |
+| 60 | Aceptar que los chequeos de Sentry Uptime se guarden fuera de la Unión Europea | Otro monitor externo con datos en la UE | Un chequeo de `/health` no lleva datos de las clientas ni ids; otro servicio sumaría otro canal de alertas |
 
 ---
 
