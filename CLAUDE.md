@@ -236,7 +236,7 @@ ESLint hace cumplir las reglas 3 y 5 en `src/modules/{scheduling,catalog,custome
 
 ### Subagentes y sesiones
 
-Este proyecto no usa OpenSpec: la fuente de verdad es `docs/SPEC.md` y se trabaja por hitos, así que el orquestador OPSX de la configuración global no aplica. Lo que sí aplica es delegar lo que engorda el contexto: cada llamada del hilo principal vuelve a leer todo el historial.
+Este proyecto no usa OpenSpec: la fuente de verdad es `docs/SPEC.md` y se trabaja por hitos. Sí aplica delegar lo que engorda el contexto: cada llamada del hilo principal vuelve a leer todo el historial.
 
 - **Se delega** (el subagente devuelve solo la conclusión):
   - `doc-researcher` (Sonnet, `.claude/agents/`): leer la documentación oficial de Meta, Mercado Pago, Google o Anthropic antes de diseñar, ante un error de un tercero o para traer un ejemplo oficial para `tests/contracts/`.
