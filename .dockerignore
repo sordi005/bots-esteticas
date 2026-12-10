@@ -1,0 +1,14 @@
+# Al contexto de la imagen entra solo lo que hace falta para compilar.
+# Nunca entran secretos: los .env viven en el entorno de la plataforma.
+.env
+.env.*
+.git
+.github
+.claude
+node_modules
+dist
+coverage
+docs
+tests
+docker
+*.log
