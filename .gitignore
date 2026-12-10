@@ -11,6 +11,11 @@ coverage/
 # Permisos locales de Claude Code: son de cada máquina
 .claude/settings.local.json
 
+# Material local de trabajo: chats exportados de WhatsApp (pueden tener datos personales)
+# y videos de la demo (pesan más de lo que GitHub acepta). Nunca se commitean.
+docs/chats/
+docs/videos/
+
 # Editores y sistema
 .vscode/
 .idea/

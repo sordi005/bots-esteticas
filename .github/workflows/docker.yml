@@ -1,0 +1,85 @@
+name: Imagen
+
+# Construye la imagen de producción y la arranca contra un Postgres vacío: migra con el código
+# compilado de la imagen y espera a que /health dé 200. Si el Dockerfile se rompe, se entera
+# el PR y no el deploy.
+on:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imagen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: Imagen de producción
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bots_esteticas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bots_esteticas"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: docker build -t bots-esteticas:ci .
+
+      # Variables de producción con valores de prueba: el servidor valida la configuración de
+      # producción completa al arrancar. Ninguna es real; el DSN no apunta a ningún proyecto.
+      - name: Configuración de prueba
+        shell: bash
+        run: |
+          {
+            echo "NODE_ENV=production"
+            echo "PORT=3000"
+            echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/bots_esteticas"
+            echo "CREDENTIALS_ENCRYPTION_KEY=$(openssl rand -base64 32)"
+            echo "WHATSAPP_APP_SECRET=ci-app-secret"
+            echo "WHATSAPP_VERIFY_TOKEN=ci-verify-token"
+            echo "ANTHROPIC_API_KEY=ci-no-real"
+            echo "SENTRY_DSN=https://public@sentry.invalid/1"
+          } > ci.env
+
+      - name: Migración desde la imagen
+        run: docker run --rm --network host --env-file ci.env bots-esteticas:ci node dist/migrate.js
+
+      - name: Arranca y /health responde 200
+        shell: bash
+        run: |
+          docker run -d --name app --network host --env-file ci.env bots-esteticas:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/health; then
+              echo
+              echo "Sano después de ${i} intentos"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::/health no respondió 200 en 60 segundos"
+          docker logs app
+          exit 1
+
+      - name: Logs del contenedor
+        if: always()
+        run: docker logs app 2>&1 | tail -n 50 || true
+
+      # Corre como usuario sin privilegios.
+      - name: No corre como root
+        run: test "$(docker exec app id -u)" != "0"

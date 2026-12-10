@@ -1,0 +1,89 @@
+name: Evaluaciones
+
+# Las evaluaciones del asistente (sección 11.4) llaman a la API real de Claude y cuestan plata:
+# no corren en cada push. Corren a mano (Actions → Evaluaciones → Run workflow) o en un PR con
+# la etiqueta `evals`, que se pone cuando el PR toca el agente, un prompt o una herramienta.
+# Con la etiqueta puesta, cada push nuevo al PR las vuelve a correr.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled, synchronize]
+
+# El workflow solo lee el repo.
+permissions:
+  contents: read
+
+# Si llega otro push al mismo PR, se cancela la corrida anterior (y su gasto).
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    name: Evaluaciones del asistente
+    # Poner otra etiqueta en un PR que ya tiene `evals` no vuelve a correrlas.
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.action == 'labeled' && github.event.label.name == 'evals')
+      || (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'evals'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bots_esteticas_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bots_esteticas_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/bots_esteticas_test
+      # Secreto del repo (Settings → Secrets and variables → Actions). Nunca se imprime.
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+    steps:
+      # Mismas acciones y SHAs que ci.yml.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Falta la clave de la API
+        if: env.ANTHROPIC_API_KEY == ''
+        run: |
+          echo "::error::Cargá el secreto ANTHROPIC_API_KEY en el repo para correr las evaluaciones."
+          exit 1
+
+      # La tabla final (aciertos, tokens y costo estimado) va también al resumen de la corrida.
+      - name: Evaluaciones
+        shell: bash
+        run: |
+          pnpm test:evals 2>&1 | tee evals.log
+      - name: Resumen
+        if: always()
+        shell: bash
+        run: |
+          if [ -f evals.log ]; then
+            {
+              echo '## Evaluaciones del asistente'
+              echo '```'
+              tail -n 80 evals.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
