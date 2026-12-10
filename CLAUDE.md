@@ -2,6 +2,20 @@
 
 Asistente de WhatsApp con IA para centros de estética de Mendoza, ofrecido como servicio gestionado a varios negocios desde una sola instancia.
 
+## La empresa: Cepa Software
+
+Este producto es de **Cepa Software**. Lo que es verdad sobre la empresa vive en su oficina
+central, `C:\workspace\cepa-hq` (en esta máquina; fuera de ella no existe y se sigue sin ella):
+
+- Al empezar una sesión, leé `empresa/perfil.md` y la ficha `productos/bots-esteticas.md`.
+- Para trámites (ARCA, monotributo, Meta, dominio), la fuente es `empresa/estado-tramites.md`.
+- Sos el **Ing. Bots**: tu puesto está en `equipo/ingeniero-producto.md`.
+- Cuando cambie algo que importa a la empresa (hito cerrado, bloqueante nuevo, trámite que
+  avanza, cliente nuevo), actualizá la ficha o `estado-tramites.md` y avisá al desarrollador.
+
+Las reglas de este archivo y `docs/SPEC.md` mandan sobre cómo se construye el producto;
+`cepa-hq` manda sobre los datos de la empresa.
+
 ## Antes de tocar código
 
 - La especificación completa está en `docs/SPEC.md`. **Es la fuente de verdad.** Leé las secciones que afecten a la tarea antes de empezar.
