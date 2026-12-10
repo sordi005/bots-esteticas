@@ -16,7 +16,7 @@
 - [ ] Tests nuevos escritos antes del código (rojo → verde)
 - [ ] Si agrega tablas: test de aislamiento entre negocios
 - [ ] Si cambia un `schema.ts`: migración generada y commiteada
-- [ ] Si toca el agente, un prompt o una herramienta: evaluaciones de `tests/evals/`
+- [ ] Si toca el agente, un prompt o una herramienta: etiqueta `evals` en el PR y evaluaciones en verde
 - [ ] Prueba manual, si el criterio del hito la pide
 
 ## Pendientes

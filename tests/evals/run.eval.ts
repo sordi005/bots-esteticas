@@ -12,8 +12,9 @@ import { runEvalCase } from './run-case.js';
 /**
  * Las evaluaciones del asistente (sección 11.4) contra la API REAL de Claude y la base de tests,
  * con los datos de "Estética Ejemplo" y la hora fija de `clock.ts`. Cuestan plata: no corren en
- * CI ni en `pnpm check`, solo con `pnpm test:evals`, antes de desplegar cambios del agente o de
- * los prompts. Al final imprime una tabla con los aciertos, los tokens y el costo estimado.
+ * el CI de cada push ni en `pnpm check`, solo con `pnpm test:evals` o con el workflow `Evaluaciones`
+ * (a mano o con la etiqueta `evals` en el PR), antes de desplegar cambios del agente o de los
+ * prompts. Al final imprime una tabla con los aciertos, los tokens y el costo estimado.
  */
 
 // DATABASE_URL no se usa acá (las evaluaciones van a la base de tests), pero loadConfig la pide.

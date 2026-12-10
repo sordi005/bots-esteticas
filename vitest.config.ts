@@ -36,7 +36,7 @@ export default defineConfig({
       {
         test: {
           // Evaluaciones del asistente (11.4): llaman a la API real y cuestan plata. Solo con
-          // `pnpm test:evals`; ni `pnpm test` ni CI las corren.
+          // `pnpm test:evals` o el workflow `Evaluaciones` (a mano o con la etiqueta `evals`); ni `pnpm test` ni el CI de cada push.
           name: 'evals',
           include: ['tests/evals/**/*.eval.ts'],
           // Misma base de tests, vacía y migrada.
