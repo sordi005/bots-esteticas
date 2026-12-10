@@ -83,6 +83,8 @@ Todos los worktrees usan el mismo Postgres y el mismo volumen (`bots-esteticas_d
 
 En producción, con el código compilado: `node dist/migrate.js` y, para la demo, `node dist/seed.js`.
 
+La imagen de producción sale del `Dockerfile` (servidor + worker, sin root, base fijada por digest). Las migraciones no corren al arrancar: en el deploy van como paso previo, `node dist/migrate.js` con la misma imagen. El workflow `Imagen` la construye en cada push, migra un Postgres vacío y espera `/health` en 200.
+
 ## Estructura
 
 ```
