@@ -1095,7 +1095,7 @@ Un conjunto de conversaciones de prueba (empezar con 30, llegar a 100; son 57 al
 },
 ```
 
-Corren con `pnpm test:evals` contra la API real y la base de tests, con los datos de "Estética Ejemplo" y la hora fija (jueves 8/10/2026 a las 10:00 de Mendoza), para que el resultado no dependa del día. No corren en cada push ni en `pnpm check`: cuestan plata. Corren con el workflow `Evaluaciones` de GitHub Actions, a mano o en un PR con la etiqueta `evals` (con el secreto `ANTHROPIC_API_KEY` del repo), o local con `pnpm test:evals`.
+Corren con `pnpm test:evals` contra la API real y la base de tests, con los datos de "Estética Ejemplo" y la hora fija (jueves 8/10/2026 a las 10:00 de Mendoza), para que el resultado no dependa del día. No corren en cada push ni en `pnpm check`: cuestan plata. Corren con el workflow `Evaluaciones` de GitHub Actions, a mano o al ponerle la etiqueta `evals` a un PR (con el secreto `ANTHROPIC_API_KEY` del repo), o local con `pnpm test:evals`. Corren una vez por cada vez que se pone la etiqueta, no en cada push al PR: cada corrida necesita el OK del desarrollador.
 
 Se corren antes de cada despliegue que toque el agente o los prompts. Si baja la tasa de aciertos, no se despliega.
 

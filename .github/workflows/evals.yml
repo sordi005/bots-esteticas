@@ -3,17 +3,19 @@ name: Evaluaciones
 # Las evaluaciones del asistente (sección 11.4) llaman a la API real de Claude y cuestan plata:
 # no corren en cada push. Corren a mano (Actions → Evaluaciones → Run workflow) o en un PR con
 # la etiqueta `evals`, que se pone cuando el PR toca el agente, un prompt o una herramienta.
-# Con la etiqueta puesta, cada push nuevo al PR las vuelve a correr.
+# Corren una vez por cada vez que se pone la etiqueta: un push nuevo al PR no las vuelve a
+# correr, porque cada corrida necesita el OK del desarrollador. Para correrlas de nuevo, sacar
+# la etiqueta y volver a ponerla.
 on:
   workflow_dispatch:
   pull_request:
-    types: [labeled, synchronize]
+    types: [labeled]
 
 # El workflow solo lee el repo.
 permissions:
   contents: read
 
-# Si llega otro push al mismo PR, se cancela la corrida anterior (y su gasto).
+# Si se vuelve a poner la etiqueta mientras corren, se cancela la corrida anterior.
 concurrency:
   group: evals-${{ github.ref }}
   cancel-in-progress: true
@@ -21,11 +23,10 @@ concurrency:
 jobs:
   evals:
     name: Evaluaciones del asistente
-    # Poner otra etiqueta en un PR que ya tiene `evals` no vuelve a correrlas.
+    # Poner otra etiqueta en el PR no las corre.
     if: >-
       github.event_name == 'workflow_dispatch'
-      || (github.event.action == 'labeled' && github.event.label.name == 'evals')
-      || (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'evals'))
+      || github.event.label.name == 'evals'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
