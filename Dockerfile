@@ -38,11 +38,13 @@ FROM ${NODE_IMAGE}
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/dist ./dist
+# Los archivos quedan de root y el proceso solo los lee: si alguien explota el servidor, no
+# puede reescribir el código mientras el contenedor vive. La app no escribe en disco.
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
 # runMigrations las busca en ../../migrations desde dist/shared/.
-COPY --chown=node:node migrations ./migrations
-COPY --chown=node:node package.json ./
+COPY migrations ./migrations
+COPY package.json ./
 
 # Sin root: si alguien explota el proceso, no es dueño del contenedor.
 USER node

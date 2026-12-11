@@ -83,3 +83,14 @@ jobs:
       # Corre como usuario sin privilegios.
       - name: No corre como root
         run: test "$(docker exec app id -u)" != "0"
+
+      # Y ese usuario no puede reescribir el código ni las dependencias.
+      - name: El código es de solo lectura para la app
+        shell: bash
+        run: |
+          for dir in /app/dist /app/node_modules /app/migrations; do
+            if docker exec app sh -c "touch $dir/.escritura 2>/dev/null"; then
+              echo "::error::El proceso puede escribir en $dir"
+              exit 1
+            fi
+          done

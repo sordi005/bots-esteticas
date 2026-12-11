@@ -823,7 +823,7 @@ Así, "una sola ejecución por conversación a la vez" (6.5) lo garantiza la bas
 | Errores y alertas | Sentry (`@sentry/node`, solo errores) | Excepciones, alertas de 10.3 por email y monitor externo de `/health` en un solo lugar (10.2) |
 | Local | Docker Compose (Postgres) | |
 | Panel admin | Mínimo, servido por el mismo backend. Next.js recién en la fase 3 | No construir dos apps en el MVP |
-| Hosting | [S] Un VPS chico o una plataforma con contenedores, más Postgres con backups diarios | Hace falta un proceso siempre prendido para el worker. Vercel no sirve bien para esto. Comparar precios actuales antes de elegir |
+| Hosting | [S] Un VPS chico o una plataforma con contenedores, más Postgres con backups diarios. Corre la imagen del `Dockerfile` (servidor + worker en un solo proceso, sin root y con el código de solo lectura). Las migraciones no corren al arrancar: son un paso previo del deploy (`node dist/migrate.js` con la misma imagen), así dos réplicas no migran a la vez | Hace falta un proceso siempre prendido para el worker. Vercel no sirve bien para esto. Comparar precios actuales antes de elegir |
 
 **[D]** Idioma del código: identificadores en inglés (`appointments`, `customer`), textos para la clienta y la dueña en español. Los estados en el código van en inglés (`PENDING_DEPOSIT`); este documento usa su traducción.
 
@@ -1095,7 +1095,7 @@ Un conjunto de conversaciones de prueba (empezar con 30, llegar a 100; son 57 al
 },
 ```
 
-Corren con `pnpm test:evals` contra la API real y la base de tests, con los datos de "Estética Ejemplo" y la hora fija (jueves 8/10/2026 a las 10:00 de Mendoza), para que el resultado no dependa del día. No corren en cada push ni en `pnpm check`: cuestan plata. Corren con el workflow `Evaluaciones` de GitHub Actions, a mano o en un PR con la etiqueta `evals` (con el secreto `ANTHROPIC_API_KEY` del repo), o local con `pnpm test:evals`.
+Corren con `pnpm test:evals` contra la API real y la base de tests, con los datos de "Estética Ejemplo" y la hora fija (jueves 8/10/2026 a las 10:00 de Mendoza), para que el resultado no dependa del día. No corren en cada push ni en `pnpm check`: cuestan plata. Corren con el workflow `Evaluaciones` de GitHub Actions, a mano o al ponerle la etiqueta `evals` a un PR (con el secreto `ANTHROPIC_API_KEY` del repo), o local con `pnpm test:evals`. Corren una vez por cada vez que se pone la etiqueta, no en cada push al PR: cada corrida necesita el OK del desarrollador.
 
 Se corren antes de cada despliegue que toque el agente o los prompts. Si baja la tasa de aciertos, no se despliega.
 
@@ -1105,7 +1105,7 @@ Checklist con el número de prueba de Meta antes de cada salida a producción de
 
 ### 11.6 Integración continua
 
-GitHub Actions corre en cada push: lint, chequeo de tipos, que las migraciones estén al día con el esquema, compilación, la migración desde cero y los datos de ejemplo sobre una base vacía (con el código compilado), y los tests unitarios, de contratos y de integración. Las evaluaciones del asistente se corren a mano o antes de desplegar, porque cuestan plata.
+GitHub Actions corre en cada push: lint, chequeo de tipos, que las migraciones estén al día con el esquema, compilación, la migración desde cero y los datos de ejemplo sobre una base vacía (con el código compilado), y los tests unitarios, de contratos y de integración. En paralelo, el workflow `Imagen` construye la imagen de producción, migra con ella un Postgres vacío, espera `/health` en 200 y verifica que no corre como root ni puede escribir su código. Las evaluaciones del asistente no corren en cada push porque cuestan plata: van en el workflow `Evaluaciones`, a mano o al ponerle la etiqueta `evals` a un PR (11.4), y antes de desplegar.
 
 ---
 
