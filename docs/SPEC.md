@@ -823,7 +823,7 @@ Así, "una sola ejecución por conversación a la vez" (6.5) lo garantiza la bas
 | Errores y alertas | Sentry (`@sentry/node`, solo errores) | Excepciones, alertas de 10.3 por email y monitor externo de `/health` en un solo lugar (10.2) |
 | Local | Docker Compose (Postgres) | |
 | Panel admin | Mínimo, servido por el mismo backend. Next.js recién en la fase 3 | No construir dos apps en el MVP |
-| Hosting | [S] Un VPS chico o una plataforma con contenedores, más Postgres con backups diarios | Hace falta un proceso siempre prendido para el worker. Vercel no sirve bien para esto. Comparar precios actuales antes de elegir |
+| Hosting | [S] Un VPS chico o una plataforma con contenedores, más Postgres con backups diarios. Corre la imagen del `Dockerfile` (servidor + worker en un solo proceso, sin root y con el código de solo lectura). Las migraciones no corren al arrancar: son un paso previo del deploy (`node dist/migrate.js` con la misma imagen), así dos réplicas no migran a la vez | Hace falta un proceso siempre prendido para el worker. Vercel no sirve bien para esto. Comparar precios actuales antes de elegir |
 
 **[D]** Idioma del código: identificadores en inglés (`appointments`, `customer`), textos para la clienta y la dueña en español. Los estados en el código van en inglés (`PENDING_DEPOSIT`); este documento usa su traducción.
 
@@ -1105,7 +1105,7 @@ Checklist con el número de prueba de Meta antes de cada salida a producción de
 
 ### 11.6 Integración continua
 
-GitHub Actions corre en cada push: lint, chequeo de tipos, que las migraciones estén al día con el esquema, compilación, la migración desde cero y los datos de ejemplo sobre una base vacía (con el código compilado), y los tests unitarios, de contratos y de integración. Las evaluaciones del asistente se corren a mano o antes de desplegar, porque cuestan plata.
+GitHub Actions corre en cada push: lint, chequeo de tipos, que las migraciones estén al día con el esquema, compilación, la migración desde cero y los datos de ejemplo sobre una base vacía (con el código compilado), y los tests unitarios, de contratos y de integración. En paralelo, el workflow `Imagen` construye la imagen de producción, migra con ella un Postgres vacío, espera `/health` en 200 y verifica que no corre como root ni puede escribir su código. Las evaluaciones del asistente no corren en cada push porque cuestan plata: van en el workflow `Evaluaciones`, a mano o al ponerle la etiqueta `evals` a un PR (11.4), y antes de desplegar.
 
 ---
 
