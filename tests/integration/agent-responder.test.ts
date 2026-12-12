@@ -1463,9 +1463,9 @@ describe('createAgentResponder: la respuesta que deriva a una persona (4.8, deci
     const f = await setup();
     const pending = await pendingTexts(f, 'hola');
 
-    const { result } = reply(f, pending, [
-      handoffAnswer('Te paso con una persona.', { motivo: 'queja', resumen: 'placeholder' }),
-    ]);
+    // Tiene una corrección de formato (8.5) y vuelve a fallar.
+    const filler = handoffAnswer('Te paso con una persona.', { motivo: 'queja', resumen: 'placeholder' });
+    const { result } = reply(f, pending, [filler, filler]);
 
     expect(await result).toEqual({ type: 'text', body: FALLBACK_REPLY_TEXT });
     expect(await handoffsOf(f)).toEqual([]);
