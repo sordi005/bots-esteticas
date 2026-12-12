@@ -37,6 +37,13 @@ const WAIT_FOR_ME = [
 
 const alternatives = (words: string[]): string => `(?:${words.join('|')})`;
 
+/**
+ * Pronombres que se pegan al infinitivo («consultarlo», «verte», «revisártelos»): sin esto, el borde de palabra
+ * después del verbo no aparece y el anuncio pasa (evaluación `medios_de_pago`, 12/12/2026: «Dejame consultarlo»).
+ * Hasta dos, como en «buscártelo».
+ */
+const ENCLITIC = String.raw`(?:me|te|se|lo|la|le|nos|los|las|les){0,2}`;
+
 /** Primera persona del presente de entregar algo («te paso la dirección»). */
 const HAND_OVER = ['paso', 'mando', 'envio', 'comparto'];
 /** «ahora mismo» al final de «te paso…»; «ahora mismo no tengo…» no tiene «te paso» y no entra. */
@@ -44,9 +51,9 @@ const RIGHT_NOW = ['ahora mismo', 'ahora', 'enseguida', 'en seguida', 'ya mismo'
 
 const PENDING_WORK_PATTERNS: RegExp[] = [
   // «dejame consultar», «déjame ver», «dejame que me fije»
-  new RegExp(String.raw`\bdejame (?:que )?(?:me )?${alternatives(LOOK_UP)}\b`),
+  new RegExp(String.raw`\bdejame (?:que )?(?:me )?${alternatives(LOOK_UP)}${ENCLITIC}\b`),
   // «voy a buscar», «voy a intentar», «voy a cancelar tu turno»; «voy a necesitar tu nombre» no entra
-  new RegExp(String.raw`\bvoy a ${alternatives([...LOOK_UP, ...ACT_ON_APPOINTMENT, 'intentar'])}\b`),
+  new RegExp(String.raw`\bvoy a ${alternatives([...LOOK_UP, ...ACT_ON_APPOINTMENT, 'intentar'])}${ENCLITIC}\b`),
   // «ya te busco», «ahora consulto», «enseguida me fijo»
   new RegExp(String.raw`\b(?:ya|ahora|enseguida|en seguida|ya mismo) (?:te |me )?${alternatives(LOOK_UP_NOW)}\b`),
   // «lo reviso y te confirmo», «lo consulto»

@@ -127,3 +127,28 @@ describe('announcesPendingWork: «te paso / te mando» + algo + «ahora» (6.4)'
     expect(announcesPendingWork(text)).toBe(false);
   });
 });
+
+describe('announcesPendingWork: el verbo con el pronombre pegado (evaluación del 12/12/2026)', () => {
+  it.each([
+    // Lo que contestó el modelo en `medios_de_pago`: la vuelta terminó ahí, sin consultar.
+    'Hola, soy Luna, la asistente virtual de Estética Ejemplo. Dejame consultarlo, así te respondo bien.',
+    'Dejame verlo.',
+    'Dejame revisarte los horarios del viernes.',
+    'Déjame buscártelo.',
+    'Dejame chequearlo y te cuento.',
+    'Voy a buscarte otro horario.',
+    'Voy a consultarlo con la agenda.',
+    'Voy a cancelarlo ahora.',
+    'Voy a reprogramártelo para el miércoles.',
+  ])('detecta: %s', (text) => {
+    expect(announcesPendingWork(text)).toBe(true);
+  });
+
+  it.each([
+    '¿Querés que te lo busque?',
+    'Si querés, puedo consultarlo con una persona del equipo.',
+    'Para reservarlo voy a necesitar tu nombre.',
+  ])('no detecta: %s', (text) => {
+    expect(announcesPendingWork(text)).toBe(false);
+  });
+});
