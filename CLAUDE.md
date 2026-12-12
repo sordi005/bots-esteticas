@@ -275,17 +275,34 @@ Los controles nuevos entran cada uno en su propia pieza, con el OK del desarroll
 
 ### Subagentes y sesiones
 
-Este proyecto no usa OpenSpec: la fuente de verdad es `docs/SPEC.md` y se trabaja por hitos. Sí aplica delegar lo que engorda el contexto: cada llamada del hilo principal vuelve a leer todo el historial.
+Este proyecto no usa OpenSpec: la fuente de verdad es `docs/SPEC.md` y se trabaja por hitos. La sesión cuida su contexto como pide el Método Cepa (`cepa-hq/metodo-cepa.md`, parte 6, regla 5): delega lo que lo llena y, cuando está cargada, ofrece un traspaso. Acá va solo lo propio del repo.
 
-- **Se delega** (el subagente devuelve solo la conclusión):
+- **Se delega** (el subagente devuelve solo la conclusión, y esa conclusión se verifica con `git diff` y el código de salida antes de darla por buena):
   - `doc-researcher` (Sonnet, `.claude/agents/`): leer la documentación oficial de Meta, Mercado Pago, Google o Anthropic antes de diseñar, ante un error de un tercero o para traer un ejemplo oficial para `tests/contracts/`.
   - `checker` (Haiku, `.claude/agents/`): `pnpm check` antes de cada commit y las suites completas. Devuelve el código de salida y solo las fallas.
   - `Explore` (incorporado, con `model: sonnet`): búsquedas amplias en el código ("¿dónde se programa X?").
+  - `general-purpose` (incorporado, con `model: sonnet`): implementar en varios archivos con un diseño ya decidido (un handler nuevo con su `schema.ts`, su migración y sus tests), o revisar un diff largo contra las reglas no negociables. El pedido dice qué archivos toca y qué tests tienen que pasar.
+- **Subagente o sesión nueva:** si esta sesión necesita el resultado para seguir, es un subagente. Si es una pieza propia, con su rama y su PR (un `fix/` que apareció en el camino, otro hito), es otra sesión.
 - **Si dan «Agent type not found»**: en una sesión de worktree de la app de escritorio, los agentes, settings, skills y hooks del proyecto se leen de la carpeta principal del repo, no del worktree (`CLAUDE.md` sí sale del worktree; [documentación](https://code.claude.com/docs/en/worktrees), «What worktrees share with the main checkout»). Como todo se trabaja en worktrees, el `main` de la carpeta principal queda viejo: el 24/11/2026 estaba 90 commits atrás, anterior a `.claude/agents/`. Se arregla con `git pull --ff-only` en la carpeta principal (el 24/11 aparecieron en la sesión abierta; si no aparecen, abrir una nueva). Hacerlo después de cada merge que toque `.claude/`; un agente nuevo o cambiado en una rama no se ve hasta que llega ahí.
 - **Queda en el hilo principal**: el diseño y las decisiones, el ciclo TDD (un solo archivo con `pnpm vitest run <archivo>` es inmediato), git y la prueba manual con el desarrollador.
 - Las evaluaciones (`pnpm test:evals`) cuestan plata: se corren con el OK del desarrollador, y ese OK va escrito en el pedido al `checker`.
-- **Una sesión por etapa del hito**: diseño, código y prueba manual. Al cerrar cada etapa, `mem_save` y resumen de sesión; la siguiente arranca desde engram y la spec, no desde el historial. Si el contexto pasa los 200 mil tokens, compactar o abrir otra sesión.
+- **Una sesión por etapa del hito**: diseño, código y prueba manual. La siguiente arranca desde Engram y la spec, no desde el historial.
 - **Navegador**: leer las páginas como texto antes que con capturas. Configurar paneles de terceros (Meta, Mercado Pago, Google) va en una sesión aparte que se cierra al terminar.
+
+#### Traspaso de sesión
+
+No se compacta a mano: pierde lo mismo que la compactación automática, detalles que nadie eligió. Se traspasa.
+
+- **Cuándo se ofrece:** al cerrar una etapa del hito (diseño → código → prueba manual), al mergear un PR, si la sesión ya se compactó una vez, o si se nota cargada (muchos archivos leídos, una depuración larga con Meta o Mercado Pago, varios subagentes encima).
+- **Se ofrece, no se impone:** "esta sesión ya está cargada, ¿abro un Ing. Bots nuevo con el traspaso?". Si el desarrollador acepta, se abre la sesión nueva con la nota como pedido inicial.
+- **Antes de irse:** commit en la rama, `git status` limpio (lo que no está commiteado se pierde con el worktree) y `mem_session_summary` con `project: bots-esteticas`.
+- **La nota de traspaso**, siempre en estas 5 partes:
+  1. **Qué se hizo:** hito y etapa, rama, PR y último commit.
+  2. **Qué falta, en orden:** con las secciones de la spec o los tests que lo definen.
+  3. **Decisiones que el desarrollador ya tomó:** no se le vuelven a preguntar. Si son del producto, ya tienen que estar en la tabla de decisiones de `docs/SPEC.md`; la nota solo las nombra.
+  4. **Qué leer primero:** la ficha `cepa-hq/productos/bots-esteticas.md`, el brief si lo hay, las secciones de `docs/SPEC.md` y qué buscar en Engram.
+  5. **Trampas:** "ojo, esto se rompe si…" (un enum nuevo usado en la misma transacción, la base compartida entre worktrees, el token de WhatsApp que no se lee de `.env`, el `main` viejo de la carpeta principal que esconde los agentes).
+- **La sesión nueva** lee la nota, `mem_context` y lo que la nota manda leer, y le confirma al desarrollador en 3 líneas qué entendió (dónde está, qué sigue, qué no va a volver a preguntar) antes de tocar nada.
 
 ### Git y GitHub
 
@@ -300,4 +317,4 @@ Este proyecto no usa OpenSpec: la fuente de verdad es `docs/SPEC.md` y se trabaj
   2. Tag anotado `v0.N.0` (N = número de hito) sobre el merge, y release en GitHub con un resumen y la cantidad de tests.
   3. Reporte de avance actualizado (Claude Doc).
   4. Resumen para el desarrollador: qué se hizo, patrones y conceptos para estudiar.
-- **Sesiones:** una sesión de Claude Code por hito. Al empezar una sesión nueva, avisarle al desarrollador que es una sesión nueva y qué contexto se recuperó (engram, `SPEC.md`, último tag). Al cerrar un hito, recomendar abrir una sesión nueva para el siguiente.
+- **Sesiones:** cada hito arranca en una sesión nueva, y dentro del hito se abre otra por etapa o con un traspaso (ver "Traspaso de sesión"). Al empezar una sesión nueva, avisarle al desarrollador que es una sesión nueva y qué contexto se recuperó (engram, `SPEC.md`, último tag). Al cerrar un hito, recomendar abrir una sesión nueva para el siguiente.
