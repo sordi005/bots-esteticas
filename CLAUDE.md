@@ -12,6 +12,9 @@ central, `C:\workspace\cepa-hq` (en esta máquina; fuera de ella no existe y se 
 - Sos el **Ing. Bots**: tu puesto está en `equipo/ingeniero-producto.md`.
 - Cuando cambie algo que importa a la empresa (hito cerrado, bloqueante nuevo, trámite que
   avanza, cliente nuevo), actualizá la ficha o `estado-tramites.md` y avisá al desarrollador.
+- El proyecto sigue el **Método Cepa**, la forma estándar de trabajar de la empresa:
+  `C:\workspace\cepa-hq\metodo-cepa.md`. Este archivo dice cómo lo cumple acá (spec con
+  hitos, reglas con su control, CI, evals). El desarrollador es el CEO de Cepa.
 
 Las reglas de este archivo y `docs/SPEC.md` mandan sobre cómo se construye el producto;
 `cepa-hq` manda sobre los datos de la empresa.
@@ -220,6 +223,37 @@ El detalle está en las secciones 10.2 y 10.3 de la especificación.
 
 ESLint hace cumplir las reglas 3 y 5 en `src/modules/{scheduling,catalog,customers,payments}`: bloquea imports de Fastify, del SDK de IA y de `whatsapp`/`conversation`/`notifications`, y bloquea `new Date()` sin argumentos y `Date.now()`. Si una regla del lint molesta, se discute; no se desactiva con un comentario.
 
+### Quién controla cada regla
+
+Una regla con control automático no se puede saltear: si alguien la rompe, el CI falla y el PR no entra. Lo que queda en "revisión humana" depende de que se lea el diff con la regla en mente. Todos los tests corren en el CI (pasos `test:unit` e `test:integration`).
+
+| Regla | Por qué | Quién la controla | Qué queda sin control |
+|---|---|---|---|
+| 1. Multi-negocio | Una filtración entre negocios es el peor error posible | Test `tenant-isolation.test.ts`: recorre todas las tablas y exige `tenant_id` obligatorio y claves foráneas compuestas; la base rechaza mezclar negocios | ⚠️ Que cada **consulta** filtre por `tenant_id`: revisión humana |
+| 2. La IA elige, el código decide | El modelo puede inventar un precio o un horario | Test `tools/registry.test.ts`: ningún parámetro de herramienta habla de negocio ni de clienta. Tests `tool-*.test.ts`: las herramientas validan con Zod y leen de la base | ⚠️ Que un dato nuevo salga de la base y no del prompt: revisión humana |
+| 3. Dominio sin infraestructura | El dominio se testea sin red ni servidor | ESLint `no-restricted-imports` en los módulos de dominio | — |
+| 4. Máquina de estados única | Un estado inválido rompe agenda, señas y recordatorios | Tests `appointment-state-machine.test.ts` y `booking.test.ts` (auditoría); `appointment-overlap` compara los estados con la restricción de la base | ⚠️ Que nadie escriba en `appointments` fuera de `booking.ts`: revisión humana |
+| 5. Fechas | Un turno corrido de hora es una clienta plantada | ESLint `no-restricted-syntax` (`new Date()` y `Date.now()` en el dominio); tests de `time-zone.ts` | ⚠️ Que toda columna de instante sea `timestamptz`: revisión humana (sin test) |
+| 6. Webhooks | Meta y Mercado Pago reintentan y cortan si tardamos | Tests `whatsapp-webhook.test.ts` (firma, idempotencia) y `mercadopago-routes.test.ts` | ⚠️ Que el webhook no conteste ni llame a la IA: revisión humana |
+| 7. Tareas idempotentes | Una tarea puede correr dos veces | Tests de cada handler (`reminder-expiry-flow`, `mercadopago-worker`, …) | ⚠️ Que un handler **nuevo** verifique antes de actuar: revisión humana |
+| 8. Secretos | Una clave filtrada se usa en minutos | GitHub: escaneo de secretos con bloqueo de push. Tests `logger.test.ts` (sin query string ni `authorization`), `encryption.test.ts` y `credentials.test.ts` | ⚠️ Lo que no reconoce el escaneo de GitHub (claves sin formato conocido) |
+| 9. Sin datos de salud | Datos sensibles que no necesitamos y no podemos cuidar | Revisión humana | ⚠️ Sin control automático |
+| 10. Idioma | Código consistente y una marca cercana | Revisión humana | ⚠️ Sin control automático |
+| No desactivar un control con un comentario | Si no, el candado no sirve | Revisión humana (hoy no hay ningún `eslint-disable` en el repo) | ⚠️ Sin control automático |
+
+Los controles nuevos entran cada uno en su propia pieza, con el OK del desarrollador.
+
+### Reglas de empresa (Método Cepa, E1 a E6)
+
+| Regla de empresa | Dónde está acá |
+|---|---|
+| E1 Aislamiento entre negocios | Regla 1 |
+| E2 Secretos | Regla 8 (todavía no hay pantallas: cuando llegue el panel, H15, también vale para lo que se manda al navegador) |
+| E3 Plata en enteros | "Base de datos" de este archivo y sección 7.1 de la spec: centavos `integer` terminados en `Cents` |
+| E4 Fechas en UTC | Regla 5 |
+| E5 Validar lo que entra | Reglas 2 y 6 (Zod en herramientas, firma en webhooks) y Zod en los clientes de terceros |
+| E6 Idioma | Regla 10 |
+
 ## Testing
 
 - Toda lógica de dominio nueva lleva tests unitarios, incluidos los casos borde que lista la sección 11.1 de la especificación.
@@ -235,6 +269,9 @@ ESLint hace cumplir las reglas 3 y 5 en `src/modules/{scheduling,catalog,custome
 - El desarrollador está aprendiendo. Al terminar cada hito, escribí un resumen breve con: qué se hizo, qué patrones o principios se aplicaron y por qué, y qué conceptos conviene estudiar para entenderlo a fondo.
 - Preferí la solución más simple que cumpla la especificación. Si creés que algo necesita más complejidad (una cola externa, un cache, otro servicio), justificalo con un requisito concreto antes de agregarlo.
 - Commits chicos y descriptivos, en español.
+- **Mirar qué ya está en marcha** antes de empezar un hito o una etapa: `git worktree list`, `git branch -a` y `gh pr list --state all`. Si ya hay rama, carpeta o PR de esa pieza, se sigue desde ahí; no se arranca de nuevo. Ante la duda, se le pregunta al desarrollador.
+- **Guardar seguido:** commit en la rama al terminar cada tanda de trabajo o cada subagente. Antes de cerrar o archivar una sesión, `git status` limpio: lo que no está commiteado se pierde con la carpeta del worktree.
+- **Verificar antes de decir "listo":** cuando un subagente (por ejemplo el `checker`) dice que terminó, comprobarlo con `git status`/`git diff` y con el código de salida de las pruebas. Al desarrollador se le informa solo lo verificado; lo que no se pudo comprobar se dice con esas palabras. El reporte va en cuatro partes: qué hice, qué verifiqué, qué te toca y qué aprender.
 
 ### Subagentes y sesiones
 
@@ -257,6 +294,7 @@ Este proyecto no usa OpenSpec: la fuente de verdad es `docs/SPEC.md` y se trabaj
 - **Ramas:** `hN-tema` para un hito (`h6-jobs`), `fix/tema`, `docs/tema` o `chore/tema` para lo demás. Siempre desde `main` actualizada.
 - **Commits:** chicos, en español, con prefijo `feat:`, `fix:`, `test:`, `docs:`, `refactor:` o `chore:`. El título dice qué cambia; el cuerpo, por qué. `pnpm check` antes de cada uno.
 - **Pull Request:** uno por hito o por cambio suelto, con la plantilla de `.github/pull_request_template.md`. El título es el del hito (`H6 · Tareas programadas`). Se mergea desde GitHub con merge commit (squash y rebase están desactivados, para conservar los commits chicos); la rama se borra sola.
+- **Quién mergea:** Claude abre y mergea sus PRs (decisión `cepa-hq/decisiones/2026-12-12-github-a-cargo-de-claude.md`), con estas condiciones: CI en verde y la definición de terminado cumplida; si es CRÍTICO o ALTO (auth, cobros, seguridad, datos de clientas, configuración que afecta datos), antes explica qué cambia y espera el "dale" del desarrollador; lo que ve la clienta o la dueña (un flujo de WhatsApp, un aviso) se mergea después de que el desarrollador lo probó. Nunca se afloja una protección para poder mergear. Cargar secretos, pagar, crear cuentas y publicar siguen siendo del desarrollador.
 - **Cierre de un hito**, en este orden:
   1. PR mergeado con CI en verde, y CI en verde también sobre `main`.
   2. Tag anotado `v0.N.0` (N = número de hito) sobre el merge, y release en GitHub con un resumen y la cantidad de tests.
