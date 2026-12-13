@@ -19,6 +19,7 @@ import type { ConversationTurn, ReceivedMessage, Responder } from '../processing
 import { agentRuns, conversations, messages } from '../schema.js';
 import { choiceIds, parseChoiceId } from '../tools/choice-ids.js';
 import { resolveChoice, type ResolvedChoice } from '../tools/choices.js';
+import { asksAboutSpecificTime } from './time-question.js';
 import { agentTools } from '../tools/index.js';
 import type { AgentTool, ToolContext } from '../tools/tool.js';
 import {
@@ -205,9 +206,13 @@ export function createAgentResponder(deps: AgentResponderDependencies): Responde
     const choices: ResolvedChoice[] = [];
     const pendingMessages: LlmMessage[] = [];
     const chosenOptionIds = new Set<string>();
+    // Si nombró una hora puntual, la respuesta tiene que consultarla (decisión 29). Solo lo que escribió: el título
+    // de un botón («vie 9/10 15:00») es una elección, no una pregunta.
+    let asksAboutTime = false;
     for (const message of turn.messages) {
       const described = describeInbound(message.type, message.content, receiptMediaIds);
       pendingMessages.push({ role: 'user', text: described.text });
+      if (message.type === 'text' && !described.replyId && asksAboutSpecificTime(described.text)) asksAboutTime = true;
       if (described.replyId) {
         chosenOptionIds.add(described.replyId);
         const choice = await resolveChoice(db, { tenantId, customerId, now: at, timeZone: tenant.timeZone }, described.replyId);
@@ -270,6 +275,7 @@ export function createAgentResponder(deps: AgentResponderDependencies): Responde
         history: [...history, ...pendingMessages],
         toolContext,
         ...(chosenSlot ? { chosenSlot } : {}),
+        ...(asksAboutTime ? { asksAboutTime } : {}),
       },
     );
 

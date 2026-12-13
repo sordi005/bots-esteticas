@@ -9,7 +9,7 @@ import {
 } from '../../src/modules/conversation/agent/agent-responder.js';
 import { FALLBACK_REPLY_TEXT, notUnderstoodHandoffText } from '../../src/modules/conversation/agent/agent.js';
 import type { LlmClient, LlmMessage } from '../../src/modules/conversation/agent/llm-client.js';
-import { chosenSlotNotice } from '../../src/modules/conversation/agent/agent.js';
+import { TIME_QUESTION_NOTICE, chosenSlotNotice } from '../../src/modules/conversation/agent/agent.js';
 import {
   CHOICE_MARKER,
   CONVERSATION_STARTED_BY_NOTICE,
@@ -401,7 +401,9 @@ describe('createAgentResponder: qué opciones eligió la clienta, para las herra
         return Promise.resolve({ content: { ok: true }, options: [] });
       },
     };
-    const { result } = reply(f, pending, [callTools([{ name: 'buscar_servicios' }]), finalAnswer('Listo')], { tools: [spy] });
+    // El tercer paso es para un id escrito a mano: su instante («T12:00») es una hora puntual y tiene su corrección.
+    const script = [callTools([{ name: 'buscar_servicios' }]), finalAnswer('Listo'), finalAnswer('Listo')];
+    const { result } = reply(f, pending, script, { tools: [spy] });
     await result;
     return seen[0]?.chosenOptionIds ?? new Set(['la herramienta no corrió']);
   }
@@ -1899,5 +1901,38 @@ describe('createAgentResponder: los botones del recordatorio (4.7, H10)', () => 
       body: 'Tu turno de Esmaltado semipermanente con Mica del martes 6/10 15:30 ya no está activo (cancelado), así que no hay nada para reprogramar.',
     });
     expect(await db.select().from(handoffs).where(eq(handoffs.conversationId, f.conversationId))).toEqual([]);
+  });
+});
+
+describe('createAgentResponder: si la clienta nombra una hora puntual, la respuesta tiene que consultarla (decisión 29)', () => {
+  // Evaluación `hora_puntual_libre` (12/12/2026): «y a las 17:30 no tenés?» y el modelo contestó sin consultar.
+  it('un texto con una hora: si no consulta ningún horario, se lo marca', async () => {
+    const f = await setup('Caro Pérez');
+
+    const { result, requests } = reply(f, await pendingTexts(f, 'y a las 17:30 no tenés?'), [
+      finalAnswer('No puedo confirmar las 17:30.'),
+      finalAnswer('Perdón'),
+    ]);
+    await result;
+
+    expect(requests).toHaveLength(2);
+    expect(requests[1]?.messages.at(-1)).toEqual({ role: 'system_note', text: TIME_QUESTION_NOTICE });
+  });
+
+  it('el título de un botón con hora no cuenta: es una elección, no una pregunta', async () => {
+    // Sin nombre cargado, tocar un horario no pide reservarlo ya: no hay otra corrección en juego.
+    const f = await setup(null);
+    const tuesday = at('2026-10-06', '09:00');
+    const tap = await addInbound(f, {
+      type: 'interactive',
+      content: interactiveReply(choiceIds.slot(f.semi, f.mica, tuesday), 'mar 6/10 9:00'),
+      at: minutesAgo(1),
+      processed: false,
+    });
+
+    const { result, requests } = reply(f, [tap], [finalAnswer('¿A nombre de quién?')]);
+    await result;
+
+    expect(requests).toHaveLength(1);
   });
 });
