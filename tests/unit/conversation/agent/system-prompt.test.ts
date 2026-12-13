@@ -499,7 +499,9 @@ describe('buildSystemPrompt: lo que pidieron las evaluaciones del 12/12/2026', (
   });
 
   it('para una hora puntual busca antes el servicio_id, y nunca dice que no puede confirmarla sin consultar (hora_puntual_libre)', () => {
-    expect(prompt).toMatch(/consultar_hora necesita el servicio_id y el historial no trae ids/);
+    expect(prompt).toMatch(/Para un turno nuevo, consultar_hora necesita el servicio_id y el historial no trae ids/);
+    // Evaluación del PR #26: sin esta aclaración, para mover un turno le preguntaba a la clienta qué servicio era.
+    expect(prompt).toMatch(/consultar_hora_para_reprogramar no necesita el servicio[^.]*no se lo preguntes a la clienta/);
     expect(prompt).toMatch(/buscalo antes con buscar_servicios/);
     expect(prompt).toMatch(/Nunca contestes que no podés confirmar una hora sin haberla consultado/);
   });
