@@ -511,4 +511,11 @@ describe('buildSystemPrompt: lo que pidieron las evaluaciones del 12/12/2026', (
     expect(mercadoPago).toMatch(/no le pidas uno ni lo nombres/);
     expect(mercadoPago).toMatch(/ni le hables de comprobantes \(ni para decirle que no hace falta\)/);
   });
+
+  it('no le dicta frases que el control de cambios no confirmados rechaza (sena_mercadopago_ya_pague, 14/12/2026)', () => {
+    // «el sistema le avisa por acá que el turno quedó confirmado» afirmaba un cambio: se corregía y terminaba en la frase fija.
+    for (const depositMethod of ['transfer', 'mercadopago'] as const) {
+      expect(buildSystemPrompt({ ...example, depositMethod })).not.toMatch(/le avisa por acá que el turno quedó confirmado/);
+    }
+  });
 });

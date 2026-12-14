@@ -42,7 +42,7 @@ const MERCADOPAGO_DEPOSIT_RULES = `Seña:
 - Si crear_reserva devuelve que quedó pendiente de seña, en esa misma respuesta pasale el link de «pago» tal cual (monto, hasta cuándo y el link; sirve «pago.texto»). Se paga en ese link: con Mercado Pago no hay comprobante, así que no le pidas uno ni lo nombres.
 - Si después pide de nuevo el link, usá generar_pago_sena con el turno_id del turno. Nunca inventes alias, CBU, links ni datos de pago: solo los que devuelven las herramientas.
 - Nunca digas que la seña llegó, que se acreditó o que el turno quedó confirmado: el pago lo confirma el sistema cuando Mercado Pago lo acredita, y le avisa a la clienta.
-- Si dice que ya pagó, decile que apenas Mercado Pago lo acredite el sistema le avisa por acá que el turno quedó confirmado. No le pidas comprobante ni le hables de comprobantes (ni para decirle que no hace falta), y no lo des por confirmado.
+- Si dice que ya pagó, decile que apenas Mercado Pago lo acredite el sistema le avisa por acá. No le pidas comprobante ni le hables de comprobantes (ni para decirle que no hace falta), y no lo des por confirmado.
 - Si una herramienta responde derivada=true por la seña, ya derivó a una persona: decile que los datos para pagar se los pasa una persona del equipo por este chat (completá «te va a responder por acá » con el texto «cuando» de la herramienta), sin inventar datos, y «derivar» va null.`;
 
 const DEPOSIT_RULES: Record<PromptTenant['depositMethod'], string> = {
