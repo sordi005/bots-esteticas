@@ -1,6 +1,6 @@
 # Asistente de WhatsApp para estéticas — Especificación
 
-> **Estado:** borrador v0.22 · 30/11/2026 · Autor: Yordi
+> **Estado:** borrador v0.23 · 14/12/2026 · Autor: Yordi
 > **Nombre del producto:** a definir
 
 ## 0. Cómo leer este documento
@@ -1196,6 +1196,129 @@ El detalle del flujo de ramas, commits y PR está en `CLAUDE.md`.
 | H15 | Panel admin mínimo para cargar un negocio sin tocar la base a mano, con el registro insertado de Meta (v4 o posterior) para conectar el número con coexistencia (8.1) | Onboarding de un negocio de prueba desde el panel |
 | H16 | Resumen diario y reporte mensual | Mensajes recibidos en el número de la dueña de prueba |
 | **Piloto** | Primer cliente real | — |
+
+### Propuesta 14/12/2026: listo para mostrar y piloto mínimo [?]
+
+> **Estado: propuesta, espera el OK del desarrollador.** Nada de esta sección se implementa hasta que se apruebe y sus reglas pasen a [D]. Sale del pedido de la Etapa 2 de la empresa: el bot y el sistema de kioscos se construyen hasta poder mostrarlos, y recién ahí se buscan pilotos (decisión del 14/12/2026 en la oficina central de Cepa).
+
+#### Qué anda hoy
+
+H1 a H14 están terminados: con el número de prueba de Meta, el asistente consulta servicios y horarios, reserva, cobra la seña (transferencia con comprobante o Mercado Pago), avisa a la dueña con botones, recuerda con plantillas, reprograma, cancela, deriva, escribe el turno en Google Calendar y respeta sus bloqueos, y se calla cuando la dueña escribe desde su app (coexistencia, probada el 23/11/2026 con el chip propio de Cepa conectado por QR, 8.1). Lo que falta no es funcionalidad: es **dónde corre**, **a qué número se escribe** y **cómo se da de alta un negocio real**.
+
+Hoy el servidor corre en la notebook del desarrollador, con Docker y el túnel de ngrok: si la notebook se apaga, el bot no contesta. Para una demo en la estética de otra persona eso es un riesgo que no hace falta correr.
+
+#### 1. Listo para mostrar
+
+La demo convincente es la que la dueña **hace con su propio celular**: le escribe al bot, reserva, manda un comprobante y ve llegar el aviso con botones. Mirarla en el celular del desarrollador convence menos.
+
+| Pieza | ¿Imprescindible? | Por qué |
+|---|---|---|
+| Servidor en producción (pieza B), no la notebook | Imprescindible | La demo no puede depender de que la notebook, Docker y ngrok estén prendidos en otra casa. Es el mismo servidor que usa el piloto: no se hace dos veces |
+| Un número al que cualquiera puede escribir: el chip de Cepa, ya conectado con coexistencia por QR (8.1) | Imprescindible | El número de prueba solo acepta 5 destinatarios cargados de antemano, cada uno confirmado con un código que llega a ese celular: no sirve para que la dueña escriba en el momento. Ver 3 (límites del número de Cepa sin verificación). Antes hay que confirmar que siga conectado: a los 14 días sin abrir la app, Meta lo desconecta |
+| El asistente estable en las preguntas típicas (PRs #25 y #26 de evaluaciones) | Imprescindible | "¿Tenés a las 17?" es de lo primero que pregunta una dueña, y hoy es uno de los casos que fallan a veces. Un "Perdón, no te entendí bien" en la demo pesa más que cualquier función |
+| Datos de ejemplo creíbles: nombre de fantasía que no diga "Ejemplo", dirección genérica pero real de Mendoza, precios de diciembre de 2026 de una estética de verdad, y algunos turnos ya ocupados | Imprescindible | "Estética Ejemplo, Calle Ejemplo 123" grita prueba. Una agenda vacía tampoco se ve real. Es cambiar el seed, sin lógica nueva |
+| Guion de la demo (`docs/demo.md`): 6 a 8 minutos, qué escribe ella y qué muestra el desarrollador, con un plan B para cada paso | Imprescindible | Ordena la demo y evita improvisar delante de la clienta. Ver el borrador abajo |
+| Aviso a la dueña en el celular del desarrollador, que hace de dueña | Alcanza así | Mandar los avisos al celular de ella necesita plantillas aprobadas en la cuenta de Cepa (fuera de la ventana de 24 horas) y la confunde: ella es la clienta en la demo |
+| Disparar un recordatorio en el momento (sin esperar al día anterior) | Lindo | Hoy el recordatorio sale solo el día anterior. Se puede mostrar con una captura o con un turno reservado la noche anterior |
+| Video de 60 segundos para mandar antes de la reunión (hito "Demo" de la tabla) | Lindo | Abre la puerta, pero la reunión en persona es la que vende |
+| Nombre del producto | Lindo | Sigue "a definir"; la demo funciona con el nombre del asistente ("Luna") |
+
+**Borrador del guion** (se termina en la pieza C):
+
+1. Ella le escribe al número de la demo: "Hola, ¿cuánto sale el semi?". El asistente contesta precio y precio en efectivo.
+2. "¿Tenés el jueves a la tarde?" → horarios reales → elige uno → pide nombre → reserva y pide la seña con el alias.
+3. Manda cualquier foto como comprobante → al celular del desarrollador le llega el aviso con la imagen y los botones "Recibida" / "No llegó" → toca "Recibida" → a ella le llega la confirmación.
+4. El desarrollador le muestra el turno en Google Calendar y crea un bloqueo "Ocupado": ella pide ese horario y el asistente no lo ofrece (puede tardar hasta 2 minutos, 4.2).
+5. Ella pide reprogramar y después cancelar.
+6. Coexistencia: el desarrollador le contesta desde la app de WhatsApp Business del chip y muestra que el asistente se calla.
+7. Derivación: ella pregunta algo que no está cargado ("¿hacen tratamientos para el acné?") y el asistente ofrece una persona; el aviso llega con "Ya la atendí".
+
+Plan B: si el servidor o Meta fallan, un video grabado del mismo guion.
+
+#### 2. Piloto mínimo
+
+**H15 se parte en dos.** El primer cliente no necesita el panel web: su negocio se carga una vez y casi no cambia. Sí necesita el alta del número por Meta, porque sin el registro insertado no hay coexistencia para el número de un tercero (8.1).
+
+- **H15a · Alta por Meta:** registro insertado (v4 o posterior, 8.1) para conectar el número de la dueña con coexistencia, suscripción de su cuenta a la app y creación de las plantillas por API (PR #18). Una página mínima servida por el backend, protegida, que solo dispara el registro: no es el panel. Depende de la verificación del negocio y de la revisión de la app de Meta.
+- **H15b · Carga de un negocio por archivo:** un comando que lee un archivo con el negocio (datos, profesionales, horarios, servicios, información, políticas), lo valida con Zod y lo carga o actualiza en una transacción, con su test de aislamiento. Reemplaza "cargar a mano en la base" (12.2) para el piloto. El cuestionario de 12.1 se pasa a ese archivo.
+- **Panel web (lo que quedaba de H15):** pasa a la fase 3, junto con el panel de la dueña. Mientras haya pocos negocios, los cambios (un precio, un horario) los hace el desarrollador con el archivo.
+
+**H16 se recorta.** El reporte mensual (10.4) es la herramienta para que la dueña renueve: tiene que estar antes del primer día 1 del piloto, no antes del primer día. El resumen diario es lindo y puede esperar a ver qué pide la dueña (pregunta 6 de 15).
+
+**Deploy de producción (pieza B).** Render, región Frankfurt (Unión Europea, como Sentry: decisión 58), con:
+
+- Un servicio web con la imagen del `Dockerfile`, en un plan que no se duerma (el worker tiene que estar siempre prendido), `/health` como chequeo y las migraciones como paso previo del deploy (6.8).
+- Postgres 17 administrado en un plan pago, con backups automáticos.
+- **Prueba de restauración antes de cargar un negocio real (9.1):** restaurar el backup en una base nueva, apuntar una copia del servicio a ella, ver `/health` en 200 y los datos de ejemplo completos. Se anota en `docs/` cómo se hizo y cuánto tardó.
+- Secretos cargados en Render por el desarrollador (`ENCRYPTION_KEY` nueva, propia de producción, `ANTHROPIC_API_KEY` con límite de gasto, `SENTRY_DSN`, credenciales de Meta y Mercado Pago), monitor de Sentry Uptime apuntando a la URL pública (10.2) y el webhook de Meta cambiado del túnel a esa URL.
+- Precios y detalle del plan: ver "Costos" más abajo.
+
+**Lo que también falta antes del piloto** (ya listado en 15, no es código nuevo de esta propuesta): botón "Cancelar el turno" en la derivación por cancelación fuera de plazo; aviso al modelo de los mensajes que Meta entrega con demora; decidir el modelo de identidad sin número de teléfono (8.1, [?]); la inscripción de la base y el contrato de encargado de tratamiento (9.2); privacidad y términos revisados por un profesional; y el monotributo antes del primer cobro.
+
+#### 3. ¿Piloto sin esperar todo el trámite de Meta?
+
+Revisado el 14/12/2026 en la documentación oficial de Meta. **Respuesta corta: hay una sola vía válida, y para el primer piloto no conviene tomarla.** La recomendación es seguir esperando la verificación y usar ese tiempo en las piezas A a E.
+
+| Vía | ¿Sirve? | Por qué (fuente) |
+|---|---|---|
+| Coexistencia por registro insertado, con nuestra app | **No, hasta ser proveedor de tecnología** | "You must already be a Solution Partner or Tech Provider" ([coexistencia](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users)). Es el camino de H15a |
+| El número de la estética en la cuenta de WhatsApp de Cepa | **No** | El número tiene que ser de quien lo registra ([números](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers)) y el nombre visible tiene que tener relación clara con el dueño del número ([nombre visible](https://www.facebook.com/business/help/757569725593362)). Además, los límites serían compartidos entre todos los negocios |
+| Nuestra app administrando la cuenta de la estética sin acceso avanzado | **No** | Sin acceso avanzado, las llamadas a cuentas que no son de nuestro portfolio fallan con el error 200 ([revisión de la app](https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/app-review), [proveedores](https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/overview)) |
+| **La estética es dueña de su app y de su cuenta ("desarrollador directo") y Cepa entra con un rol** | **Sí, con condiciones** | "If you are using the API for yourself as a Direct Developer, you do not need Advanced access or app review" ([revisión de la app](https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/app-review)). Ver abajo |
+
+**Condiciones de la vía del desarrollador directo:**
+
+- Límites sin verificar el negocio de la estética: 250 destinatarios únicos por día **fuera** de la ventana de 24 horas (los recordatorios), compartidos por todos sus números ([límites](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits)); las respuestas dentro de la ventana no cuentan. 2 números registrados y hasta 250 plantillas ([números](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers)). Para una estética, alcanza.
+- Coexistencia: el registro insertado no hace falta, porque el número sería "propio" de quien administra la app, como el chip de Cepa en H13 (8.1, conectado por QR desde el panel de la app). **Esto sale de nuestra prueba del 23/11, no de la documentación:** sin fuente para el número de un tercero.
+- La dueña tiene que crear su cuenta de desarrolladora en Meta, su app, su usuario del sistema y cargar su tarjeta. Es fricción de onboarding que justo queremos evitarle, y lo haría guiada por nosotros.
+- **Requiere código nuevo y delicado:** hoy hay una sola app de Meta para todo el servicio (el App Secret y el token de verificación del webhook van en variables de entorno, 8.1). Con la app de la estética, sus webhooks llegan firmados con otro secreto: habría que guardar el secreto de la app por negocio (cifrado) y validar la firma con el del negocio. Es seguridad (nivel CRÍTICO) y se tira cuando llegue H15a, porque después hay que migrar el número a nuestra app.
+- La documentación no define si "para vos mismo" incluye que un proveedor opere la app por la dueña. **Sin fuente:** habría que preguntarlo a Developer Support de Meta antes de construir nada.
+
+**Costo de los mensajes:** los mensajes de la clienta no se cobran; desde el 1/10/2026, Meta cobra servicio y utilidad, con 1.000 mensajes de servicio gratis por mes y por número; las plantillas fuera de la ventana se cobran por mensaje entregado, en pesos para Argentina desde el 1/4/2026 ([precios](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)). Los montos de Argentina están en la tabla descargable de esa página: sin revisar todavía (sigue en 15). La página comercial de precios no menciona el cambio de octubre: confirmar cuál rige antes de fijar el abono.
+
+**Recomendación:** no tomar la vía del desarrollador directo para el primer piloto. Cuesta una pieza de seguridad que se tira, una pregunta a Meta sin respuesta asegurada y un onboarding pesado para la dueña, y la verificación se espera entre fines de diciembre y mediados de enero. Mientras tanto se hacen A a E, que no dependen de Meta. **Fecha de revisión:** si al 31/01/2027 la verificación no está aprobada (o la rechazan), se vuelve a evaluar esta vía con la consulta a Developer Support.
+
+**La demo sí puede salir ya:** el chip de Cepa es un número propio de Cepa en su cuenta de WhatsApp, con su propio nombre visible. Sin verificar, las respuestas dentro de la ventana no tienen límite y los avisos iniciados por el negocio tienen el de 250 por día: sobra para mostrar.
+
+#### 4. Plan de piezas, en orden
+
+| # | Pieza | Qué hace | Qué necesita del desarrollador | Depende de |
+|---|---|---|---|---|
+| A | Asistente estable | Cerrar los PRs #25 y #26 de evaluaciones | Probar #25 a mano; OK para correr las evaluaciones de #26 (cuestan plata) | — |
+| B | Producción en Render | Servicio, Postgres, backups, prueba de restauración, secretos, monitor, webhook de Meta a la URL pública. `docs/produccion.md` con cómo se despliega y se restaura | Crear la cuenta de Render y cargar la tarjeta; cargar los secretos; cambiar la URL del webhook en el panel de Meta | — |
+| C | Demo lista | Seed creíble, guion `docs/demo.md`, el chip de Cepa apuntando a producción con un negocio de demo, ensayo completo | Precios reales de una estética; abrir la app del chip para que no se desconecte; ensayar el guion una vez | A y B |
+| — | **Salir a mostrar** | Reuniones con dueñas: valida las preguntas de 15 y busca el primer piloto | Las reuniones | C |
+| D | H15b · Carga por archivo | Comando que carga un negocio desde un archivo validado | Pasar el cuestionario a la primera dueña | B |
+| E | Pendientes de 15 "antes del piloto" | Botón de cancelación fuera de plazo, mensajes demorados, identidad sin número | Decidir el modelo de identidad (8.1) | A |
+| F | H15a · Alta por Meta | Registro insertado con coexistencia y plantillas por API | Verificación aprobada; enviar la revisión de la app (los videos ya están) | Meta |
+| — | **Piloto** | Primer cliente real con su número | Lo legal (9.2, monotributo); estar la primera semana | B, D, E, F |
+| G | H16 recortado · Reporte mensual | El mensaje del día 1 con las métricas de 1.5 | — | Antes del primer día 1 del piloto |
+
+A, B y D no dependen de Meta y se pueden hacer mientras la verificación sigue en revisión. F es la única que espera a Meta.
+
+#### Costos
+
+Render, revisado el 14/12/2026 en su documentación oficial ([precios](https://render.com/pricing), [backups](https://render.com/docs/postgresql-backups), [deploys](https://render.com/docs/deploys), [plan gratis](https://render.com/docs/free)):
+
+| Qué | Plan | Precio por mes | Nota |
+|---|---|---|---|
+| Servicio web (servidor + worker) | El pago más chico: 512 MB, menos de 1 CPU | USD 7 | El plan gratis se duerme a los 15 minutos sin tráfico: no sirve para el worker. El pago permite el paso previo de migraciones (*pre-deploy command*) y el chequeo de `/health` |
+| Postgres 17 | El pago más chico: 256 MB, 100 conexiones | USD 6 + USD 0,30 por GB extra | El gratis vence a los 30 días y no tiene backups. El almacenamiento incluido no figura en la página: confirmarlo al crearlo |
+| Espacio de trabajo | Hobby | USD 0 | Pro cuesta USD 25 y solo sube la restauración a cualquier momento de 3 a 7 días |
+| **Total** | | **USD 13** | Más el modelo de IA (con su límite de gasto) |
+
+Backups: Render permite restaurar la base a cualquier momento de los últimos 3 días (Hobby), y siempre en una base nueva, sin tocar la original. Además, exportes a pedido que se guardan 7 días. **[?] Propuesta:** Hobby para el piloto, con un export a pedido antes de cada deploy que traiga migraciones; pasar a Pro con el segundo cliente. Frankfurt figura como región, pero la página no confirma que sirva para Postgres: se confirma al crearla.
+
+#### Decisiones que pide esta propuesta
+
+1. **El orden de piezas A → G.** Recomendación: aprobarlo.
+2. **Producción en Render ahora, antes de la demo** (USD 13 por mes, Hobby). Recomendación: sí.
+3. **El chip de Cepa como número de la demo.** Recomendación: sí.
+4. **H15 partido en H15a (alta por Meta) y H15b (carga por archivo), con el panel web a la fase 3.** Recomendación: sí.
+5. **H16 recortado al reporte mensual, antes del primer día 1 del piloto.** Recomendación: sí.
+6. **No tomar la vía del desarrollador directo; revisar el 31/01/2027.** Recomendación: sí.
+
+Cuando se aprueben, estas reglas pasan a [D], la tabla de hitos se actualiza y las decisiones entran al registro (14).
 
 ---
 
