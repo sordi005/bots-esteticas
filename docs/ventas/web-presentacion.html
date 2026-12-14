@@ -1,0 +1,1006 @@
+<title>Asistente para estéticas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Un asistente que atiende el WhatsApp de tu estética: precios, turnos, señas y recordatorios. Lo complejo te lo pasa a vos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Figtree:ital,wght@0,400;0,500;0,600;1,400&family=Caveat:wght@500;700&display=swap">
+<style>
+/* Layout: columna editorial de 1120px; cada sección alterna texto y una pieza del mundo real
+   (la tarjetita de turno, el chat, el aviso a la dueña). En el celular, todo apila a una columna. */
+:root {
+  --paper: #faf5f4;
+  --surface: #ffffff;
+  --ink: #2b1b21;
+  --muted: #6f5b64;
+  --line: #eadcdd;
+  --vino: #8e1f3f;
+  --vino-soft: #f5dfe5;
+  --on-vino: #ffffff;
+  --sage: #33634b;
+  --sage-soft: #e2ede6;
+  --sand: #f1e7e1;
+  --chat: #f2e9e7;
+  --bubble-me: #f7d9e1;
+  --bubble-them: #ffffff;
+  --card: #fffdf8;
+  --card-line: #c9b7b0;
+  --pen: #1f3a7a;
+  --shadow: 0 1px 2px rgba(43, 27, 33, .06), 0 8px 28px rgba(43, 27, 33, .08);
+
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --hand: "Caveat", "Segoe Print", "Comic Sans MS", cursive;
+
+  --step--1: .875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: clamp(1.9rem, 1.4rem + 2vw, 2.6rem);
+  --step-4: clamp(2.3rem, 1.5rem + 3.6vw, 3.9rem);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #171013; --surface: #221a1d; --ink: #f4e9ec; --muted: #b8a2ab; --line: #3a2b31;
+    --vino: #e8869f; --vino-soft: #3f2029; --on-vino: #2b1b21; --sage: #92c9aa; --sage-soft: #1d3227;
+    --sand: #241b1e; --chat: #1d1518; --bubble-me: #4a2632; --bubble-them: #2b2125;
+    --card: #2a2224; --card-line: #5a4a4f; --pen: #a9c0ff;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #171013; --surface: #221a1d; --ink: #f4e9ec; --muted: #b8a2ab; --line: #3a2b31;
+  --vino: #e8869f; --vino-soft: #3f2029; --on-vino: #2b1b21; --sage: #92c9aa; --sage-soft: #1d3227;
+  --sand: #241b1e; --chat: #1d1518; --bubble-me: #4a2632; --bubble-them: #2b2125;
+  --card: #2a2224; --card-line: #5a4a4f; --pen: #a9c0ff;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.35);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--display); line-height: 1.1; text-wrap: balance; margin: 0; letter-spacing: -.015em; }
+h1 { font-size: var(--step-4); font-weight: 700; }
+h2 { font-size: var(--step-3); font-weight: 700; }
+h3 { font-size: var(--step-1); font-weight: 600; letter-spacing: -.005em; }
+p { margin: 0; }
+a { color: var(--vino); }
+:focus-visible { outline: 2px solid var(--vino); outline-offset: 3px; border-radius: 4px; }
+
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+section { padding-block: clamp(3.5rem, 7vw, 6rem); }
+section + section { border-top: 1px solid var(--line); }
+.eyebrow {
+  font-size: var(--step--1); font-weight: 600; text-transform: uppercase; letter-spacing: .09em;
+  color: var(--vino); margin-bottom: .9rem; display: block;
+}
+.lede { font-size: var(--step-1); color: var(--muted); max-width: 40ch; line-height: 1.5; }
+.section-head { display: grid; gap: 1rem; max-width: 46rem; margin-bottom: clamp(2rem, 4vw, 3rem); }
+.section-head p { color: var(--muted); max-width: 62ch; }
+
+/* ---------- Encabezado ---------- */
+.top { padding-block: 1.25rem; }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 1.15rem; letter-spacing: -.01em; display: flex; align-items: center; gap: .55rem; }
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 9px; background: var(--vino); color: var(--on-vino);
+  display: grid; place-items: center; font-size: .95rem; font-weight: 700; flex: none;
+}
+.brand small { display: block; font-family: var(--body); font-weight: 400; font-size: .8rem; color: var(--muted); letter-spacing: 0; }
+.top nav { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: var(--step--1); }
+.top nav a { color: var(--muted); text-decoration: none; }
+.top nav a:hover { color: var(--ink); text-decoration: underline; }
+
+/* ---------- Hero ---------- */
+.hero { padding-block: clamp(2rem, 5vw, 4.5rem) clamp(3.5rem, 7vw, 6rem); border-top: 0; }
+.hero .wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(2rem, 5vw, 4rem); align-items: center; }
+.hero-copy { display: grid; gap: 1.5rem; min-width: 0; }
+.hero h1 em { font-style: normal; color: var(--vino); }
+.hero-points { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .6rem; }
+.hero-points li { display: flex; gap: .7rem; align-items: baseline; }
+.hero-points li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--vino); flex: none; transform: translateY(-2px); }
+.hero-note {
+  font-size: var(--step--1); color: var(--muted); border-left: 2px solid var(--vino);
+  padding-left: .9rem; max-width: 46ch;
+}
+
+.hero-visual { position: relative; display: grid; gap: 1rem; justify-items: center; min-width: 0; }
+.night-chat { width: 100%; max-width: 360px; display: grid; gap: .5rem; }
+.night-chat .msg { max-width: 88%; }
+.night-label { font-size: .78rem; color: var(--muted); text-align: center; letter-spacing: .04em; }
+
+/* Tarjetita de turno: la de cartulina que se entrega en el mostrador */
+.turno-card {
+  width: 100%; max-width: 340px; background: var(--card); color: var(--ink);
+  border: 1px solid var(--card-line); border-radius: 6px; padding: 1.1rem 1.25rem 1.2rem;
+  box-shadow: var(--shadow); transform: rotate(-2deg); position: relative;
+}
+.turno-card::before {
+  content: ""; position: absolute; left: 50%; top: -9px; width: 54px; height: 18px; transform: translateX(-50%) rotate(2deg);
+  background: color-mix(in srgb, var(--vino) 22%, transparent); border-radius: 2px;
+}
+.turno-card header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--card-line); padding-bottom: .5rem; margin-bottom: .6rem; gap: .5rem; }
+.turno-card header b { font-family: var(--display); font-size: 1.05rem; letter-spacing: .14em; text-transform: uppercase; }
+.turno-card header span { font-size: .78rem; color: var(--muted); }
+.turno-row { display: grid; grid-template-columns: 5.6rem 1fr; align-items: end; gap: .5rem; padding-block: .12rem; }
+.turno-row dt { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.turno-row dd { margin: 0; font-family: var(--hand); font-size: 1.5rem; line-height: 1.2; color: var(--pen); border-bottom: 1px dotted var(--card-line); min-width: 0; }
+.stamp {
+  position: absolute; right: 14px; bottom: 16px; transform: rotate(-12deg);
+  border: 2px solid var(--sage); color: var(--sage); border-radius: 6px; padding: .1rem .5rem;
+  font-family: var(--display); font-weight: 700; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+}
+.card-caption { font-size: var(--step--1); color: var(--muted); text-align: center; max-width: 34ch; }
+
+/* ---------- Mensajes (estilo propio, no el de ninguna app) ---------- */
+.msg {
+  padding: .5rem .75rem .35rem; border-radius: 14px; font-size: .95rem; line-height: 1.45;
+  position: relative; box-shadow: 0 1px 1px rgba(43,27,33,.06); overflow-wrap: anywhere;
+  transition: opacity .35s ease, transform .35s ease;
+}
+.msg p + p { margin-top: .35rem; }
+.msg.them { background: var(--bubble-them); justify-self: start; border-bottom-left-radius: 4px; }
+.msg.me { background: var(--bubble-me); justify-self: end; border-bottom-right-radius: 4px; }
+.msg .time { display: block; text-align: right; font-size: .7rem; color: var(--muted); margin-top: .15rem; font-variant-numeric: tabular-nums; }
+.msg .link { color: var(--vino); text-decoration: underline; }
+.msg.photo .ph {
+  width: 180px; max-width: 100%; aspect-ratio: 4 / 3; border-radius: 9px; margin-bottom: .3rem;
+  background: repeating-linear-gradient(135deg, var(--sand), var(--sand) 8px, var(--line) 8px, var(--line) 16px);
+  display: grid; place-items: center; font-size: .8rem; color: var(--muted); text-align: center; padding: .5rem;
+}
+.btns { display: flex; flex-wrap: wrap; gap: .35rem; justify-self: start; max-width: 92%; margin-top: -.15rem; transition: opacity .35s ease, transform .35s ease; }
+.btns span {
+  background: var(--bubble-them); color: var(--vino); font-weight: 600; font-size: .85rem;
+  padding: .35rem .8rem; border-radius: 999px; border: 1px solid var(--line);
+}
+.btns.picked span.on { background: var(--vino); color: var(--on-vino); border-color: var(--vino); }
+.sys {
+  justify-self: center; font-size: .75rem; color: var(--muted); background: var(--surface);
+  border: 1px dashed var(--line); border-radius: 999px; padding: .2rem .75rem; text-align: center; max-width: 92%;
+  transition: opacity .35s ease, transform .35s ease;
+}
+.pending { opacity: 0; transform: translateY(6px); }
+@media (prefers-reduced-motion: reduce) { .msg, .btns, .sys { transition: none; } }
+
+/* ---------- Problema ---------- */
+.problems { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
+.problem { display: grid; gap: .6rem; align-content: start; padding-top: 1rem; border-top: 2px solid var(--ink); }
+.problem p { color: var(--muted); font-size: .98rem; }
+.problem .fix { color: var(--ink); font-size: .92rem; font-weight: 500; }
+.problem .fix b { color: var(--vino); }
+.problem.later { border-top-color: var(--line); }
+.tag-later { display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--sand); border-radius: 4px; padding: .1rem .45rem; }
+
+/* ---------- Consultas típicas ---------- */
+.legend { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-bottom: 1.5rem; font-size: var(--step--1); color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: .45rem; }
+.queries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.query {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem 1.1rem;
+  display: grid; gap: .65rem; align-content: start; min-width: 0;
+}
+.query q { quotes: none; font-weight: 500; font-size: 1rem; line-height: 1.4; background: var(--bubble-me); padding: .45rem .7rem; border-radius: 12px 12px 12px 4px; justify-self: start; }
+.query q.media { background: var(--sand); color: var(--muted); font-style: italic; }
+.query p { color: var(--muted); font-size: .93rem; line-height: 1.5; }
+.chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 600; padding: .15rem .55rem; border-radius: 999px; justify-self: start; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.solves { color: var(--sage); background: var(--sage-soft); }
+.chip.hands { color: var(--vino); background: var(--vino-soft); }
+.chip.both { color: var(--muted); background: var(--sand); }
+
+/* ---------- Conversaciones ---------- */
+.tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.75rem; }
+.tabs button {
+  font: inherit; font-size: .95rem; font-weight: 500; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 999px; padding: .5rem 1rem; cursor: pointer;
+}
+.tabs button:hover { border-color: var(--vino); }
+.tabs button[aria-selected="true"] { background: var(--vino); color: var(--on-vino); border-color: var(--vino); }
+.flow { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: start; }
+.phone {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 10px;
+  box-shadow: var(--shadow); width: 100%; max-width: 400px;
+}
+.phone-head { display: flex; align-items: center; gap: .65rem; padding: .55rem .7rem .75rem; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--vino-soft); color: var(--vino); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: .85rem; flex: none; }
+.avatar.owner { background: var(--sage-soft); color: var(--sage); }
+.phone-head b { display: block; font-size: .95rem; line-height: 1.2; }
+.phone-head small { color: var(--muted); font-size: .78rem; }
+.thread { background: var(--chat); border-radius: 20px; padding: 1rem .8rem; display: grid; gap: .55rem; min-height: 360px; align-content: start; }
+.flow-notes { display: grid; gap: 1.4rem; min-width: 0; }
+.flow-notes h3 { font-size: var(--step-2); }
+.notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.notes li { display: grid; grid-template-columns: 1.6rem 1fr; gap: .4rem; }
+.notes li::before { content: ""; width: 10px; height: 10px; border: 2px solid var(--vino); border-radius: 50%; margin-top: .45rem; }
+.notes li b { font-weight: 600; }
+.notes li span { color: var(--muted); }
+.replay {
+  justify-self: start; font: inherit; font-size: .9rem; font-weight: 600; color: var(--vino); background: none;
+  border: 1px solid var(--vino); border-radius: 999px; padding: .45rem 1rem; cursor: pointer;
+}
+.replay:hover { background: var(--vino-soft); }
+.example-tag { font-size: .8rem; color: var(--muted); }
+
+/* Aviso a la dueña, dentro de las conversaciones */
+.owner-notice { margin-top: .4rem; border-top: 1px dashed var(--card-line); padding-top: .9rem; display: grid; gap: .5rem; }
+.owner-notice .who { display: flex; align-items: center; gap: .55rem; font-size: .8rem; color: var(--muted); }
+.owner-notice .avatar { width: 26px; height: 26px; font-size: .7rem; }
+.msg.notice { background: var(--surface); border: 1px solid var(--line); }
+.msg.notice strong { display: block; font-family: var(--display); }
+
+/* ---------- Día a día ---------- */
+.daily { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.daily article { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1.4rem; display: grid; gap: .8rem; align-content: start; min-width: 0; }
+.daily article p { color: var(--muted); font-size: .97rem; }
+.daily .who-label { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--vino); }
+.golden {
+  margin-top: 1.5rem; background: var(--vino); color: var(--on-vino); border-radius: 16px;
+  padding: clamp(1.4rem, 3vw, 2rem); display: grid; grid-template-columns: auto 1fr; gap: 1.25rem 2rem; align-items: center;
+}
+.golden b { font-family: var(--display); font-size: var(--step-2); line-height: 1.15; max-width: 18ch; }
+.golden p { max-width: 60ch; opacity: .92; }
+
+.cal { display: grid; gap: 4px; font-size: .8rem; margin-top: .3rem; }
+.cal div { display: grid; grid-template-columns: 3rem 1fr; gap: .5rem; align-items: stretch; }
+.cal time { color: var(--muted); font-variant-numeric: tabular-nums; padding-top: .2rem; }
+.cal span { border-radius: 6px; padding: .3rem .55rem; min-width: 0; }
+.cal .appt { background: var(--vino-soft); color: var(--ink); border-left: 3px solid var(--vino); }
+.cal .busy { background: var(--sand); color: var(--muted); border-left: 3px solid var(--card-line); font-style: italic; }
+.cal .free { border: 1px dashed var(--line); color: var(--muted); }
+
+/* ---------- Señas y recordatorios ---------- */
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(2rem, 5vw, 4rem); }
+.split > div { display: grid; gap: 1.25rem; align-content: start; min-width: 0; }
+.split h2 { font-size: var(--step-2); }
+.split > div > p { color: var(--muted); }
+.settings { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.settings div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1rem; padding: .8rem 1.1rem; border-top: 1px solid var(--line); font-size: .95rem; }
+.settings div:first-child { border-top: 0; }
+.settings dt { font-weight: 600; }
+.settings dd { margin: 0; color: var(--muted); }
+.fine { font-size: var(--step--1); color: var(--muted); }
+.checks { list-style: none; padding: 0; margin: 0; display: grid; gap: .65rem; }
+.checks li { display: grid; grid-template-columns: 1.4rem 1fr; gap: .35rem; font-size: .98rem; }
+.checks li::before { content: "✓"; color: var(--sage); font-weight: 700; }
+
+/* ---------- Derivación ---------- */
+.handoff { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4rem); align-items: start; }
+.reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+.reasons li { padding: .8rem 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; flex-wrap: wrap; }
+.reasons li small { color: var(--muted); font-size: .85rem; }
+.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 1.1rem; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 2.2rem 1fr; gap: .6rem; }
+.steps li::before {
+  content: counter(s); width: 2rem; height: 2rem; border-radius: 50%; background: var(--vino-soft); color: var(--vino);
+  display: grid; place-items: center; font-family: var(--display); font-weight: 700;
+}
+.steps li p { color: var(--muted); font-size: .97rem; }
+.steps li b { display: block; color: var(--ink); font-weight: 600; }
+
+/* ---------- Qué no hace ---------- */
+.honest { background: var(--sand); }
+.honest-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 3rem; }
+.nope { display: grid; grid-template-columns: 1.6rem 1fr; gap: .5rem; padding-block: .9rem; border-bottom: 1px solid var(--line); }
+.nope::before { content: "—"; color: var(--vino); font-weight: 700; }
+.nope b { display: block; font-weight: 600; }
+.nope span { color: var(--muted); font-size: .96rem; }
+.motto { font-family: var(--display); font-size: var(--step-3); font-weight: 700; line-height: 1.1; max-width: 22ch; }
+.motto em { font-style: normal; color: var(--vino); }
+
+/* ---------- Para quién ---------- */
+.profiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.profile { display: grid; gap: .6rem; align-content: start; padding: 1.25rem 0 0; border-top: 2px solid var(--ink); }
+.profile p { color: var(--muted); font-size: .97rem; }
+.profile .letter { font-family: var(--display); font-weight: 700; color: var(--vino); font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; }
+
+/* ---------- Paquetes ---------- */
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; align-items: stretch; }
+.plan { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1.5rem; display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.plan.main { border: 2px solid var(--vino); }
+.plan .badge { justify-self: start; font-size: .75rem; font-weight: 600; padding: .15rem .6rem; border-radius: 999px; background: var(--vino); color: var(--on-vino); }
+.plan .badge.soft { background: var(--sand); color: var(--muted); }
+.plan h3 { font-size: var(--step-2); }
+.plan > p { color: var(--muted); font-size: .97rem; }
+.plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; font-size: .95rem; }
+.plan li { display: grid; grid-template-columns: 1.3rem 1fr; gap: .3rem; }
+.plan li::before { content: "+"; color: var(--vino); font-weight: 700; }
+.plan li.soon { color: var(--muted); }
+.plan li.soon::before { content: "·"; }
+.costs { margin-top: 2rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.costs > div { border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem 1.4rem; display: grid; gap: .7rem; align-content: start; min-width: 0; }
+.costs h3 { font-size: 1.05rem; }
+.costs ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .4rem; color: var(--muted); font-size: .95rem; }
+
+/* ---------- Reporte ---------- */
+.report { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: clamp(2rem, 5vw, 4rem); align-items: center; }
+.report .thread { min-height: 0; }
+.report-copy { display: grid; gap: 1rem; min-width: 0; }
+.report-copy p { color: var(--muted); }
+.metrics { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem 1.5rem; font-size: .95rem; }
+.metrics li { border-top: 1px solid var(--line); padding-top: .5rem; }
+.ilustrativo { font-size: .78rem; font-weight: 600; color: var(--vino); background: var(--vino-soft); border-radius: 6px; padding: .3rem .6rem; justify-self: start; }
+
+/* ---------- Cómo arrancamos ---------- */
+.onboard { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 2rem; list-style: none; margin: 0; padding: 0; counter-reset: o; }
+.onboard li { counter-increment: o; display: grid; gap: .5rem; align-content: start; }
+.onboard li::before { content: "Paso " counter(o); font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--vino); }
+.onboard li p { color: var(--muted); font-size: .97rem; }
+
+/* ---------- Piloto ---------- */
+.pilot-pill {
+  justify-self: start; display: grid; gap: .1rem; text-decoration: none; color: var(--ink);
+  background: var(--surface); border: 2px solid var(--vino); border-radius: 14px; padding: .7rem 1.1rem;
+}
+.pilot-pill b { font-family: var(--display); color: var(--vino); font-size: 1.1rem; }
+.pilot-pill span { font-size: .88rem; color: var(--muted); }
+.pilot-pill:hover { background: var(--vino-soft); }
+.pilot { background: var(--vino); color: var(--on-vino); }
+.pilot .eyebrow { color: var(--on-vino); opacity: .85; }
+.pilot .section-head p { color: var(--on-vino); opacity: .9; }
+.pilot-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 3rem; align-items: end; margin-bottom: clamp(2rem, 4vw, 3rem); }
+.pilot-head .section-head { margin: 0; }
+.seats { display: flex; gap: .6rem; align-items: center; }
+.seats i { width: 46px; height: 46px; border-radius: 12px; border: 2px solid var(--on-vino); display: grid; place-items: center; font-style: normal; font-family: var(--display); font-weight: 700; font-size: 1.1rem; }
+.seats small { font-size: .85rem; opacity: .9; max-width: 12ch; line-height: 1.3; }
+.pilot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.pilot-grid > div { background: var(--surface); color: var(--ink); border-radius: 16px; padding: 1.4rem 1.5rem; display: grid; gap: .8rem; align-content: start; min-width: 0; }
+.pilot-grid h3 { font-size: 1.15rem; }
+.pilot-grid ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .45rem; color: var(--muted); font-size: .95rem; }
+
+/* ---------- Cierre ---------- */
+.closing { text-align: left; }
+.closing .wrap { display: grid; gap: 1.25rem; }
+.closing h2 { max-width: 20ch; }
+.closing p { color: var(--muted); max-width: 56ch; }
+footer { padding-block: 2rem 3rem; border-top: 1px solid var(--line); font-size: .82rem; color: var(--muted); }
+footer .wrap { display: grid; gap: .4rem; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .problems { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .queries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .daily, .profiles, .plans, .pilot-grid { grid-template-columns: 1fr; }
+  .pilot-head { grid-template-columns: 1fr; }
+  .onboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 820px) {
+  .hero .wrap, .flow, .split, .handoff, .report { grid-template-columns: 1fr; }
+  .flow .phone, .report .phone { justify-self: center; }
+  .honest-grid, .costs { grid-template-columns: 1fr; }
+  .golden { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .problems, .queries, .onboard, .metrics { grid-template-columns: 1fr; }
+  .top nav { display: none; }
+  .settings div { grid-template-columns: 1fr; gap: .15rem; }
+  .thread { min-height: 0; }
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">A</span><span>Asistente para estéticas<small>Atención por WhatsApp · Mendoza</small></span></div>
+    <nav aria-label="Secciones">
+      <a href="#conversaciones">Cómo conversa</a>
+      <a href="#dia-a-dia">Tu día a día</a>
+      <a href="#que-no-hace">Qué no hace</a>
+      <a href="#piloto">Piloto gratis</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <span class="eyebrow">Para centros de estética de Mendoza</span>
+      <h1>Vos seguís trabajando. <em>Tu WhatsApp contesta solo.</em></h1>
+      <p class="lede">Un asistente que atiende el WhatsApp de tu estética: responde precios y horarios, da turnos, pide la seña y manda recordatorios. Lo que necesita una persona, te lo pasa a vos.</p>
+      <ul class="hero-points">
+        <li>Tus clientas escriben al mismo número de siempre y reciben respuesta en segundos, a cualquier hora.</li>
+        <li>Vos seguís usando tu app de WhatsApp Business y tu Google Calendar. No aprendés ningún sistema nuevo.</li>
+        <li>Las señas van directo a tu cuenta.</li>
+      </ul>
+      <p class="hero-note">Es un servicio, no un programa para configurar: lo instalamos, lo cargamos con tus servicios y precios, lo mantenemos y te damos soporte.</p>
+      <a class="pilot-pill" href="#piloto"><b>Piloto gratis de un mes</b><span>Solo 3 lugares para centros de Mendoza</span></a>
+    </div>
+
+    <div class="hero-visual" aria-label="Ejemplo: una clienta escribe a la noche y el asistente le da el turno">
+      <span class="night-label">Martes, 23:47 · ya cerraste</span>
+      <div class="night-chat">
+        <div class="msg me"><p>hola! tenés turno para semi el viernes?</p><span class="time">23:47</span></div>
+        <div class="msg them"><p>¡Hola! Soy Luna, la asistente virtual de Estética Ejemplo 💅 Para el viernes 9 tengo:</p><span class="time">23:47</span></div>
+        <div class="btns picked"><span>10:00</span><span class="on">15:30</span><span>17:00</span></div>
+      </div>
+      <div class="turno-card" role="img" aria-label="Tarjeta de turno: viernes 9/10, 15:30, semipermanente con Mica, seña pagada">
+        <header><b>Turno</b><span>Estética Ejemplo</span></header>
+        <dl style="margin:0">
+          <div class="turno-row"><dt>Día</dt><dd>viernes 9/10</dd></div>
+          <div class="turno-row"><dt>Hora</dt><dd>15:30</dd></div>
+          <div class="turno-row"><dt>Servicio</dt><dd>semipermanente</dd></div>
+          <div class="turno-row"><dt>Con</dt><dd>Mica</dd></div>
+        </dl>
+        <span class="stamp">Seña ✓</span>
+      </div>
+      <p class="card-caption">La tarjetita de turno de siempre, pero la completa el asistente mientras vos dormís.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PROBLEMA ================= -->
+<section id="problema">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Lo que pasa hoy</span>
+      <h2>Contestar WhatsApp no debería costarte turnos</h2>
+    </div>
+    <div class="problems">
+      <div class="problem">
+        <h3>Tenés las manos ocupadas</h3>
+        <p>Estás con una clienta y el celular no para. Contestás tarde, y la que preguntaba ya sacó turno en otro lado.</p>
+        <p class="fix"><b>Ahora:</b> responde en segundos, también de noche y los domingos.</p>
+      </div>
+      <div class="problem">
+        <h3>Las mismas preguntas, todo el día</h3>
+        <p>Cuánto sale, si tenés lugar mañana, dónde queda, si aceptás tarjeta.</p>
+        <p class="fix"><b>Ahora:</b> las contesta con tus precios y tu agenda real.</p>
+      </div>
+      <div class="problem">
+        <h3>Clientas que faltan sin avisar</h3>
+        <p>El horario queda vacío y no lo cobrás.</p>
+        <p class="fix"><b>Ahora:</b> seña para reservar y recordatorio el día anterior, con botones para confirmar o cambiar.</p>
+      </div>
+      <div class="problem later">
+        <h3>Clientas que dejaron de venir</h3>
+        <p>Nadie tiene tiempo de volver a escribirles.</p>
+        <p class="fix"><span class="tag-later">Más adelante</span> Avisos de service y reactivación, en el paquete Completo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CONSULTAS ================= -->
+<section id="consultas">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Lo que te preguntan</span>
+      <h2>Las doce consultas de siempre, y qué hace con cada una</h2>
+      <p>Algunas las resuelve solo. Otras, por regla, te las pasa a vos. Esa línea la definimos con tu negocio y no la cruza.</p>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><span class="chip solves">Lo resuelve</span></span>
+      <span><span class="chip both">Lo resuelve con vos</span></span>
+      <span><span class="chip hands">Te lo pasa</span></span>
+    </div>
+    <div class="queries">
+      <article class="query"><q>¿Cuánto sale el semipermanente?</q><span class="chip solves">Lo resuelve</span><p>Con el precio que cargaste, y el de efectivo si tenés uno distinto. Nunca inventa un precio.</p></article>
+      <article class="query"><q>¿Tenés turno para el sábado a la tarde?</q><span class="chip solves">Lo resuelve</span><p>Mira la agenda real de cada profesional y ofrece los horarios libres con botones.</p></article>
+      <article class="query"><q>¿Dónde quedan? ¿Tienen estacionamiento?</q><span class="chip solves">Lo resuelve</span><p>Con la información de tu local. Si un dato no está cargado, lo dice y ofrece que la atienda una persona.</p></article>
+      <article class="query"><q>¿Aceptan tarjeta? ¿Descuento en efectivo?</q><span class="chip solves">Lo resuelve</span><p>Con tus medios de pago y tus precios en efectivo.</p></article>
+      <article class="query"><q>¿Cuánto dura? ¿Cuánto te dura el esmaltado?</q><span class="chip solves">Lo resuelve</span><p>La duración de cada servicio sale de tu lista.</p></article>
+      <article class="query"><q>Quiero cambiar mi turno del jueves</q><span class="chip solves">Lo resuelve</span><p>Si está dentro del plazo de tu política, lo reprograma o lo cancela. Fuera de plazo, te lo pasa.</p></article>
+      <article class="query"><q>¿Tenés promo? ¿Descuento para dos?</q><span class="chip solves">Lo resuelve</span><p>Informa las promociones que cargues, como texto.</p></article>
+      <article class="query"><q class="media">[foto de un diseño de uñas] ¿Me hacés estas?</q><span class="chip hands">Te lo pasa</span><p>Siempre. Una foto la tiene que mirar una persona.</p></article>
+      <article class="query"><q class="media">[audio de un minuto]</q><span class="chip both">Pide que lo escriba</span><p>Le pide amablemente que lo escriba y le ofrece hablar con una persona.</p></article>
+      <article class="query"><q>Estoy embarazada, ¿puedo hacerme el lifting?</q><span class="chip hands">Te lo pasa</span><p>Siempre, igual que alergias y contraindicaciones. No pregunta detalles ni los guarda.</p></article>
+      <article class="query"><q class="media">[foto del comprobante de transferencia]</q><span class="chip both">Lo resuelve con vos</span><p>Lo recibe y te lo manda. Vos confirmás si la plata llegó.</p></article>
+      <article class="query"><q>Quedé muy disconforme con el servicio</q><span class="chip hands">Te lo pasa</span><p>Siempre. Una queja la atiende una persona.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CONVERSACIONES ================= -->
+<section id="conversaciones">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Cómo conversa</span>
+      <h2>Una reserva completa, de la primera pregunta a la seña</h2>
+      <p>Así lo ve tu clienta en su celular. Las conversaciones son de ejemplo, con un negocio ficticio: Estética Ejemplo, con la profesional Mica y la asistente Luna.</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Ejemplos de conversación">
+      <button type="button" role="tab" id="tab-mp" aria-controls="p-mp" aria-selected="true">Reserva con link de pago</button>
+      <button type="button" role="tab" id="tab-tr" aria-controls="p-tr" aria-selected="false" tabindex="-1">Reserva con transferencia</button>
+      <button type="button" role="tab" id="tab-rec" aria-controls="p-rec" aria-selected="false" tabindex="-1">Recordatorio y cambio</button>
+      <button type="button" role="tab" id="tab-can" aria-controls="p-can" aria-selected="false" tabindex="-1">Cancelación</button>
+      <button type="button" role="tab" id="tab-der" aria-controls="p-der" aria-selected="false" tabindex="-1">Tema delicado</button>
+    </div>
+
+    <!-- Reserva con Mercado Pago -->
+    <div class="flow" role="tabpanel" id="p-mp" aria-labelledby="tab-mp">
+      <div class="phone">
+        <div class="phone-head"><span class="avatar" aria-hidden="true">EE</span><div><b>Estética Ejemplo</b><small>asistente virtual</small></div></div>
+        <div class="thread">
+          <div class="msg me"><p>hola! tenés turno para semi el viernes?</p><span class="time">09:58</span></div>
+          <div class="msg them"><p>¡Hola! Soy Luna, la asistente virtual de Estética Ejemplo 💅</p><p>El esmaltado semipermanente sale $18.000 ($16.000 en efectivo) y dura una hora. Para el viernes 9 tengo:</p><span class="time">09:58</span></div>
+          <div class="btns picked"><span>10:00</span><span class="on">15:30</span><span>17:00</span><span>Ver otros días</span></div>
+          <div class="msg them"><p>¡Genial! ¿A nombre de quién lo anoto?</p><span class="time">09:59</span></div>
+          <div class="msg me"><p>Caro Pérez</p><span class="time">09:59</span></div>
+          <div class="msg them"><p>Listo Caro, te guardo el viernes 9 a las 15:30 con Mica. Para confirmarlo hay que dejar una seña de $5.400 antes de las 11:00. Acá tenés el link para pagarla: <span class="link">mpago.la/…</span></p><p>Apenas se acredite te confirmo por acá.</p><span class="time">09:59</span></div>
+          <div class="sys">Caro paga con el link · la plata entra en tu cuenta</div>
+          <div class="msg them"><p>¡Seña recibida! Tu turno quedó confirmado: viernes 9 a las 15:30 con Mica. Te recuerdo el día anterior.</p><span class="time">10:06</span></div>
+        </div>
+      </div>
+      <div class="flow-notes">
+        <h3>Lo que pasa detrás</h3>
+        <ul class="notes">
+          <li><div><b>Se presenta como asistente virtual.</b> <span>Nunca se hace pasar por una persona, y siempre se puede pedir hablar con alguien.</span></div></li>
+          <li><div><b>El precio y los horarios salen de tu negocio.</b> <span>De los servicios que cargamos y de la agenda real de Mica. No los inventa.</span></div></li>
+          <li><div><b>Los horarios se eligen con un toque.</b> <span>Menos idas y vueltas, menos errores.</span></div></li>
+          <li><div><b>La seña es un link de pago de tu cuenta de Mercado Pago.</b> <span>Cuando se acredita, el turno se confirma solo y aparece en el calendario de Mica.</span></div></li>
+          <li><div><b>Si no paga a tiempo, el horario se libera.</b> <span>Y le avisa a la clienta que puede reservar otro.</span></div></li>
+        </ul>
+        <button type="button" class="replay" data-panel="p-mp">Ver la conversación paso a paso</button>
+      </div>
+    </div>
+
+    <!-- Reserva con transferencia -->
+    <div class="flow" role="tabpanel" id="p-tr" aria-labelledby="tab-tr" hidden>
+      <div class="phone">
+        <div class="phone-head"><span class="avatar" aria-hidden="true">EE</span><div><b>Estética Ejemplo</b><small>asistente virtual</small></div></div>
+        <div class="thread">
+          <div class="btns picked"><span>10:00</span><span class="on">15:30</span><span>17:00</span></div>
+          <div class="msg them"><p>¡Genial! ¿A nombre de quién lo anoto?</p><span class="time">09:59</span></div>
+          <div class="msg me"><p>Caro Pérez</p><span class="time">09:59</span></div>
+          <div class="msg them"><p>Listo Caro, te guardo el viernes 9 a las 15:30 con Mica. Para confirmarlo, transferí la seña de $5.400 antes de las 11:00 al alias estetica.ejemplo (Estética Ejemplo) y mandame por acá la foto del comprobante.</p><span class="time">09:59</span></div>
+          <div class="msg me photo"><div class="ph">foto del comprobante</div><span class="time">10:12</span></div>
+          <div class="msg them"><p>¡Gracias, Caro! Ya recibí el comprobante. Una persona del equipo verifica la transferencia y te confirmo por acá.</p><span class="time">10:12</span></div>
+          <div class="owner-notice">
+            <div class="who"><span class="avatar owner" aria-hidden="true">Vos</span>Mientras tanto, en tu celular</div>
+            <div class="msg notice them"><strong>Comprobante de seña</strong><p>Caro Pérez (+54 9 261 …) mandó el comprobante de la seña de $5.400 para Esmaltado semipermanente con Mica, viernes 9/10 15:30.</p><p>¿Llegó la transferencia?</p><span class="time">10:12</span></div>
+            <div class="btns picked"><span class="on">Recibida</span><span>No llegó</span></div>
+          </div>
+          <div class="msg them"><p>¡Seña recibida! Tu turno de esmaltado semipermanente con Mica del viernes 9/10 15:30 quedó confirmado. ¡Te esperamos!</p><span class="time">10:20</span></div>
+        </div>
+      </div>
+      <div class="flow-notes">
+        <h3>La transferencia la confirmás vos</h3>
+        <ul class="notes">
+          <li><div><b>El asistente nunca da por buena una foto.</b> <span>Un comprobante se falsifica fácil. Te llega la imagen con dos botones y decidís vos.</span></div></li>
+          <li><div><b>Un toque y listo.</b> <span>Con «Recibida», el turno se confirma y la clienta recibe el aviso. Con «No llegó», el horario se libera y le escribe una persona.</span></div></li>
+          <li><div><b>Si no contestás, te lo vuelve a recordar.</b> <span>Cada 2 horas, hasta 3 veces, y solo en tu horario de atención. Mientras tanto, el turno queda guardado.</span></div></li>
+        </ul>
+        <button type="button" class="replay" data-panel="p-tr">Ver la conversación paso a paso</button>
+      </div>
+    </div>
+
+    <!-- Recordatorio y reprogramación -->
+    <div class="flow" role="tabpanel" id="p-rec" aria-labelledby="tab-rec" hidden>
+      <div class="phone">
+        <div class="phone-head"><span class="avatar" aria-hidden="true">EE</span><div><b>Estética Ejemplo</b><small>asistente virtual</small></div></div>
+        <div class="thread">
+          <div class="sys">Jueves 8/10, el día anterior al turno</div>
+          <div class="msg them"><p>Hola, te recordamos tu turno de esmaltado semipermanente con Mica el viernes 9/10 15:30. ¿Nos confirmás si venís?</p><span class="time">15:30</span></div>
+          <div class="btns picked"><span>Confirmo</span><span class="on">Reprogramar</span><span>Cancelar</span></div>
+          <div class="msg them"><p>¿Para qué día querés pasar tu turno de esmaltado semipermanente con Mica del viernes 9/10 15:30? Decime el día y si preferís a la mañana o a la tarde, y te busco horarios.</p><span class="time">15:31</span></div>
+          <div class="msg me"><p>el miércoles a la tarde</p><span class="time">15:33</span></div>
+          <div class="msg them"><p>Para el miércoles 14/10 Mica tiene estos horarios:</p><span class="time">15:33</span></div>
+          <div class="btns picked"><span class="on">15:30</span><span>17:00</span></div>
+          <div class="msg them"><p>Listo, te pasé el turno al miércoles 14/10 a las 15:30 con Mica. Tu seña sigue valiendo.</p><span class="time">15:34</span></div>
+        </div>
+      </div>
+      <div class="flow-notes">
+        <h3>El recordatorio que evita el hueco</h3>
+        <ul class="notes">
+          <li><div><b>Sale el día anterior, con tres botones.</b> <span>Confirmo, Reprogramar o Cancelar. Siempre entre las 9 y las 21.</span></div></li>
+          <li><div><b>Reprogramar dentro del plazo lo resuelve solo.</b> <span>Ofrece horarios reales y la seña se mantiene, según tu política.</span></div></li>
+          <li><div><b>Vos te enterás igual.</b> <span>Cada cambio o cancelación te llega como aviso, y el calendario se actualiza.</span></div></li>
+          <li><div><b>Si no responde, no se cancela nada.</b> <span>Queda como «sin confirmar» para que vos decidas.</span></div></li>
+          <li><div><b>Opcional: un recordatorio corto 2 horas antes,</b> <span>con la dirección del local.</span></div></li>
+        </ul>
+        <button type="button" class="replay" data-panel="p-rec">Ver la conversación paso a paso</button>
+      </div>
+    </div>
+
+    <!-- Cancelación -->
+    <div class="flow" role="tabpanel" id="p-can" aria-labelledby="tab-can" hidden>
+      <div class="phone">
+        <div class="phone-head"><span class="avatar" aria-hidden="true">EE</span><div><b>Estética Ejemplo</b><small>asistente virtual</small></div></div>
+        <div class="thread">
+          <div class="msg me"><p>hola, tengo que cancelar el turno del martes</p><span class="time">11:02</span></div>
+          <div class="msg them"><p>Tenés el martes 13/10 a las 17:00, esmaltado semipermanente con Mica. ¿Lo cancelo?</p><span class="time">11:02</span></div>
+          <div class="btns picked"><span class="on">Sí, cancelar</span></div>
+          <div class="msg them"><p>Listo, quedó cancelado. Cuando quieras sacar otro turno, escribime por acá.</p><span class="time">11:03</span></div>
+          <div class="sys">Si faltaran menos de 24 horas…</div>
+          <div class="msg them"><p>Como faltan menos de 24 horas, la cancelación la ve una persona del equipo, que te responde por acá en este horario.</p><span class="time">11:03</span></div>
+        </div>
+      </div>
+      <div class="flow-notes">
+        <h3>Tu política, aplicada siempre igual</h3>
+        <ul class="notes">
+          <li><div><b>Pide confirmación antes de cancelar.</b> <span>Un toque sin querer no le cuesta el turno a nadie.</span></div></li>
+          <li><div><b>Dentro del plazo, libera el horario.</b> <span>Y queda libre para otra clienta.</span></div></li>
+          <li><div><b>Fuera del plazo, no discute ni hace excepciones.</b> <span>Explica la política con amabilidad y te lo pasa. La devolución o el traspaso de la seña los decidís vos.</span></div></li>
+        </ul>
+        <button type="button" class="replay" data-panel="p-can">Ver la conversación paso a paso</button>
+      </div>
+    </div>
+
+    <!-- Derivación -->
+    <div class="flow" role="tabpanel" id="p-der" aria-labelledby="tab-der" hidden>
+      <div class="phone">
+        <div class="phone-head"><span class="avatar" aria-hidden="true">EE</span><div><b>Estética Ejemplo</b><small>asistente virtual</small></div></div>
+        <div class="thread">
+          <div class="msg me"><p>estoy embarazada, puedo hacerme el lifting?</p><span class="time">17:40</span></div>
+          <div class="msg them"><p>Eso lo tiene que ver una persona del equipo. Ya le pasé tu consulta y te responde por acá en este horario.</p><span class="time">17:40</span></div>
+          <div class="owner-notice">
+            <div class="who"><span class="avatar owner" aria-hidden="true">Vos</span>En tu celular</div>
+            <div class="msg notice them"><strong>Derivación</strong><p>Lu Gómez (+54 9 261 …) necesita que la atiendas.</p><p>Motivo: tema sensible.<br>Tema sensible: ver la conversación.</p><p>El asistente no le contesta hasta mañana a las 5:40. Escribile desde tu WhatsApp Business y, cuando termines, tocá «Ya la atendí».</p><span class="time">17:40</span></div>
+            <div class="btns"><span>Ya la atendí</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="flow-notes">
+        <h3>Lo delicado, siempre a una persona</h3>
+        <ul class="notes">
+          <li><div><b>No pregunta ni repite detalles de salud.</b> <span>Y el aviso que te llega tampoco los incluye: solo dice que es un tema sensible.</span></div></li>
+          <li><div><b>Se calla en esa conversación.</b> <span>Vos le escribís desde tu app, cuando puedas, sin que el asistente se meta.</span></div></li>
+          <li><div><b>«Ya la atendí» lo vuelve a activar.</b> <span>Y arranca de cero: no retoma lo que ya resolviste vos.</span></div></li>
+        </ul>
+        <button type="button" class="replay" data-panel="p-der">Ver la conversación paso a paso</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DÍA A DÍA ================= -->
+<section id="dia-a-dia">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Tu día a día</span>
+      <h2>No cambia nada de lo que ya usás</h2>
+      <p>No hay un sistema nuevo para aprender. Lo que ya tenés en el celular sigue igual, y el asistente trabaja alrededor.</p>
+    </div>
+    <div class="daily">
+      <article>
+        <span class="who-label">Tu WhatsApp</span>
+        <h3>Seguís usando tu app de WhatsApp Business</h3>
+        <p>El mismo número, los mismos chats. Ves todo lo que el asistente contesta y podés escribir en cualquier conversación cuando quieras.</p>
+        <p class="fine">Antes de conectarlo te contamos qué cambia en la app, para que no haya sorpresas.</p>
+      </article>
+      <article>
+        <span class="who-label">Tu agenda</span>
+        <h3>Cada turno aparece en tu Google Calendar</h3>
+        <p>En el calendario de cada profesional. Si anotás algo tuyo («Ocupado»), ese horario no se ofrece. Del evento solo se mira el horario, nunca lo que escribiste.</p>
+        <div class="cal" aria-label="Ejemplo del calendario de Mica, viernes">
+          <div><time>10:00</time><span class="free">libre</span></div>
+          <div><time>12:00</time><span class="busy">algo tuyo · no se ofrece</span></div>
+          <div><time>15:30</time><span class="appt">Esmaltado semipermanente · Caro Pérez</span></div>
+          <div><time>17:00</time><span class="free">libre</span></div>
+        </div>
+      </article>
+      <article>
+        <span class="who-label">Tus avisos</span>
+        <h3>Cuando te necesita, te escribe con botones</h3>
+        <p>Comprobantes para verificar, clientas que te pasa, cancelaciones y cambios. Te llegan desde un número aparte, así distinguís enseguida un aviso de una clienta.</p>
+        <p class="fine">«Recibida» · «No llegó» · «Ya la atendí»</p>
+      </article>
+    </div>
+    <div class="golden">
+      <b>Si escribís vos, el asistente se calla.</b>
+      <p>Cuando mandás un mensaje desde tu app en una conversación, el asistente deja de contestar en esa conversación por 12 horas, y cada mensaje tuyo corre ese plazo. Preferimos que no conteste antes que pisarse con vos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SEÑAS Y RECORDATORIOS ================= -->
+<section id="senas">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Señas</span>
+      <h2>La seña la cobrás vos, con tus reglas</h2>
+      <p>La plata va directo a tu cuenta, por link de Mercado Pago o por transferencia a tu alias. Nunca pasa por nosotros.</p>
+      <dl class="settings">
+        <div><dt>¿A quién se la pide?</dt><dd>A todas, solo a clientas nuevas, solo a las que ya faltaron, o a nadie</dd></div>
+        <div><dt>¿Cuánto?</dt><dd>Un porcentaje del precio (por ejemplo, 30 %) o un monto fijo</dd></div>
+        <div><dt>¿En cuánto tiempo?</dt><dd>El plazo que elijas para pagar (por ejemplo, 60 minutos). Si no llega, el horario se libera</dd></div>
+        <div><dt>¿Cómo?</dt><dd>Link de Mercado Pago o transferencia: elegís uno para tu negocio</dd></div>
+        <div><dt>¿Y si cancela?</dt><dd>Con cuántas horas de anticipación conserva la seña, y cuántas veces puede reprogramar</dd></div>
+      </dl>
+      <p class="fine">También se puede definir distinto para un servicio en particular. Las devoluciones nunca son automáticas: las decidís vos.</p>
+    </div>
+    <div>
+      <span class="eyebrow">Recordatorios</span>
+      <h2>Menos turnos vacíos, sin que tengas que escribir</h2>
+      <p>El día anterior, tu clienta recibe un recordatorio con su turno y tres botones para responder.</p>
+      <div class="thread" style="min-height:0">
+        <div class="msg them"><p>Hola, te recordamos tu turno de esmaltado semipermanente con Mica el viernes 9/10 15:30. ¿Nos confirmás si venís?</p><span class="time">15:30</span></div>
+        <div class="btns"><span>Confirmo</span><span>Reprogramar</span><span>Cancelar</span></div>
+      </div>
+      <ul class="checks">
+        <li>Sale entre las 9 y las 21, nunca de madrugada.</li>
+        <li>Si el turno se sacó con menos de un día, no hace falta y no sale.</li>
+        <li>Si la clienta no contesta, no se cancela nada: lo ves como «sin confirmar».</li>
+        <li>Si querés, otro corto 2 horas antes, con la dirección.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DERIVACIÓN ================= -->
+<section id="derivacion">
+  <div class="wrap handoff">
+    <div style="display:grid;gap:1.25rem;min-width:0">
+      <span class="eyebrow" style="margin:0">Cuándo te lo pasa a vos</span>
+      <h2>Lo que necesita una persona, le llega a una persona</h2>
+      <p style="color:var(--muted)">Estas situaciones las deriva siempre, sin intentar resolverlas:</p>
+      <ul class="reasons">
+        <li>La clienta pide hablar con una persona</li>
+        <li>Una queja, un reclamo o enojo</li>
+        <li>Salud, alergias, embarazo o contraindicaciones <small>sin guardar el detalle</small></li>
+        <li>Fotos de diseños o cualquier imagen que no sea un comprobante</li>
+        <li>Servicios que necesitan una consulta previa</li>
+        <li>Cancelaciones fuera de plazo, devoluciones o excepciones</li>
+        <li>Problemas con una seña</li>
+        <li>Si no la entiende después de dos intentos</li>
+      </ul>
+    </div>
+    <div style="display:grid;gap:1.25rem;min-width:0">
+      <h3 style="font-size:var(--step-2)">Qué pasa cuando te la pasa</h3>
+      <ol class="steps">
+        <li><div><b>Le avisa a la clienta.</b><p>Que una persona le va a responder. Si es fuera de tu horario de atención, le dice cuándo.</p></div></li>
+        <li><div><b>Se calla en esa conversación.</b><p>No vuelve a contestar ahí, para no pisarse con vos.</p></div></li>
+        <li><div><b>Te avisa a vos.</b><p>Con el nombre y el teléfono de la clienta, el motivo y un resumen de una línea.</p></div></li>
+        <li><div><b>Vos la atendés desde tu app.</b><p>Cuando terminás, tocás «Ya la atendí» y el asistente vuelve a contestar en ese chat. Si no tocás nada, vuelve solo después de 12 horas sin mensajes tuyos.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ================= QUÉ NO HACE ================= -->
+<section id="que-no-hace" class="honest">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Lo que no hace</span>
+      <p class="motto">Resuelve lo repetitivo. <em>Lo complejo te lo pasa.</em></p>
+      <p>Preferimos contarte desde el principio dónde termina el asistente, así sabés qué esperar.</p>
+    </div>
+    <div class="honest-grid">
+      <div class="nope"><div><b>No reemplaza a una persona en lo delicado.</b><span>Quejas, temas de salud, consultas técnicas de un servicio: los deriva siempre.</span></div></div>
+      <div class="nope"><div><b>No inventa.</b><span>Si un dato no está cargado, dice que no lo tiene y ofrece que la atienda una persona.</span></div></div>
+      <div class="nope"><div><b>No confirma transferencias.</b><span>Recibe el comprobante y te lo pasa. Si la plata llegó, lo decidís vos.</span></div></div>
+      <div class="nope"><div><b>No hace excepciones a tu política.</b><span>Una cancelación tarde o una devolución las decidís vos.</span></div></div>
+      <div class="nope"><div><b>No cobra a nuestro nombre.</b><span>Las señas van directo a tu cuenta. No tocamos tu plata.</span></div></div>
+      <div class="nope"><div><b>No escucha audios, por ahora.</b><span>Le pide a la clienta que lo escriba y le ofrece una persona.</span></div></div>
+      <div class="nope"><div><b>No guarda datos de salud.</b><span>Ni en la ficha de la clienta ni en los avisos que te llegan.</span></div></div>
+      <div class="nope"><div><b>No es un sistema de gestión ni de facturación.</b><span>Atiende WhatsApp, da turnos y cobra señas. Tu caja y tu facturación siguen como están.</span></div></div>
+      <div class="nope"><div><b>No es para configurar sola.</b><span>Cualquier cambio de precios, horarios o servicios nos lo pedís y lo cargamos nosotros.</span></div></div>
+      <div class="nope"><div><b>No aplica promociones solo, todavía.</b><span>Las informa como texto. Los descuentos automáticos llegan más adelante.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PARA QUIÉN ================= -->
+<section id="para-quien">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Para quién es</span>
+      <h2>Sirve si trabajás sola o con un equipo</h2>
+    </div>
+    <div class="profiles">
+      <div class="profile"><span class="letter">Independiente</span><h3>Una profesional sola</h3><p>Manicura, lashista, depiladora. Trabajás en tu casa o en un box y contestás mientras atendés. Una sola agenda, la tuya.</p></div>
+      <div class="profile"><span class="letter">Centro</span><h3>Dueña y de 2 a 6 profesionales</h3><p>Cada profesional con su agenda y sus servicios. La clienta puede pedir con quién, y el asistente ofrece solo a quien hace ese servicio.</p></div>
+      <div class="profile"><span class="letter">Espacio de boxes</span><h3>Cada independiente con su número</h3><p>Si alquilás un box y tenés tu propio WhatsApp, el asistente es tuyo: tu número, tus precios, tu agenda.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= REPORTE ================= -->
+<section id="reporte">
+  <div class="wrap report">
+    <div class="report-copy">
+      <span class="eyebrow" style="margin:0">Reporte mensual</span>
+      <h2>Cada mes, en números, lo que hizo por tu negocio</h2>
+      <p>El día 1 de cada mes te llega un mensaje con un resumen simple, con los números reales de tu negocio:</p>
+      <ul class="metrics">
+        <li>Consultas que respondió sin ayuda</li>
+        <li>Qué tan rápido contestó</li>
+        <li>Turnos que agendó</li>
+        <li>Señas cobradas</li>
+        <li>Ausencias, antes y después</li>
+        <li>Lo que te pasó a vos</li>
+      </ul>
+    </div>
+    <div class="phone">
+      <div class="phone-head"><span class="avatar owner" aria-hidden="true">Vos</span><div><b>Avisos del asistente</b><small>1 de noviembre</small></div></div>
+      <div class="thread">
+        <span class="ilustrativo">Ejemplo del formato · números inventados</span>
+        <div class="msg them notice"><strong>Tu mes con el asistente</strong><p>Este mes el asistente respondió 312 consultas, agendó 47 turnos y cobró 38 señas. Tus ausencias bajaron de 9 a 3.</p><span class="time">09:00</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PILOTO ================= -->
+<section id="piloto" class="pilot">
+  <div class="wrap">
+    <div class="pilot-head">
+      <div class="section-head">
+        <span class="eyebrow">Piloto</span>
+        <h2>Un mes gratis, en tu negocio real</h2>
+        <p>Buscamos los primeros centros de estética de Mendoza para usarlo con clientas de verdad. Durante un mes lo instalamos, lo cargamos y lo acompañamos sin cobrarte nada, y vos ves si te sirve.</p>
+      </div>
+      <div class="seats" aria-label="Tres lugares para el piloto"><i>1</i><i>2</i><i>3</i><small>lugares, como máximo</small></div>
+    </div>
+    <div class="pilot-grid">
+      <div>
+        <h3>Qué incluye</h3>
+        <ul>
+          <li>El paquete Turnos completo: atención, turnos, señas, recordatorios y Google Calendar</li>
+          <li>La instalación y la carga de tu negocio</li>
+          <li>Seguimiento cercano y ajustes durante todo el mes</li>
+          <li>El reporte con los números de tu mes</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Qué te pedimos</h3>
+        <ul>
+          <li>Una charla de media hora para conocer tu negocio</li>
+          <li>Tener tu número en la app de WhatsApp Business</li>
+          <li>Que nos cuentes qué funciona y qué no: con eso lo mejoramos</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Para que no haya sorpresas</h3>
+        <ul>
+          <li>No pagás nada por el servicio durante el mes.</li>
+          <li>Lo que Meta cobra por algunos mensajes (como los recordatorios) y la comisión de Mercado Pago van a tu cuenta, como siempre.</li>
+          <li>Al terminar, decidís si seguís con un abono. Si no, lo desconectamos y seguís con tu app como antes.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PAQUETES ================= -->
+<section id="paquetes">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Después del piloto</span>
+      <h2>Si seguís, elegís el paquete que más te sirve</h2>
+      <p>Una implementación inicial y un abono mensual. El precio lo charlamos según tu negocio: cuántas profesionales, cuántos servicios y qué paquete. Durante el piloto la implementación no se cobra.</p>
+    </div>
+    <div class="plans">
+      <article class="plan">
+        <h3>Básico</h3>
+        <p>Para dejar de perder consultas.</p>
+        <ul>
+          <li>Atención: responde precios, horarios de atención, ubicación y preguntas frecuentes</li>
+          <li>Te pasa lo que no sabe resolver</li>
+          <li>Reporte mensual</li>
+        </ul>
+      </article>
+      <article class="plan main">
+        <span class="badge">El principal</span>
+        <h3>Turnos</h3>
+        <p>Para que el WhatsApp también agende y cobre.</p>
+        <ul>
+          <li>Todo lo del Básico</li>
+          <li>Turnos con la agenda real: reserva, reprograma y cancela</li>
+          <li>Sincronizado con Google Calendar</li>
+          <li>Señas por link de Mercado Pago o transferencia</li>
+          <li>Recordatorios con botones</li>
+        </ul>
+      </article>
+      <article class="plan">
+        <span class="badge soft">En desarrollo</span>
+        <h3>Completo</h3>
+        <p>Para que tus clientas vuelvan.</p>
+        <ul>
+          <li>Todo lo de Turnos</li>
+          <li class="soon">Aviso cuando toca el service</li>
+          <li class="soon">Mensaje a clientas que dejaron de venir</li>
+          <li class="soon">Saludo de cumpleaños y pedido de reseña en Google</li>
+          <li class="soon">Promociones aplicadas solas</li>
+        </ul>
+      </article>
+    </div>
+    <div class="costs">
+      <div>
+        <h3>Incluido en el abono</h3>
+        <ul>
+          <li>El asistente y todo lo que necesita para funcionar</li>
+          <li>Instalación, carga de tu negocio y cambios cuando los pidas</li>
+          <li>Mantenimiento, monitoreo y soporte</li>
+          <li>Los avisos que te llegan a vos</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Aparte, a tu nombre</h3>
+        <ul>
+          <li>Algunos mensajes de WhatsApp, como los recordatorios, tienen un costo que cobra Meta en tu cuenta. Para un negocio chico, las respuestas a clientas suelen costar poco o nada.</li>
+          <li>La comisión de Mercado Pago, si cobrás las señas por ahí.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CÓMO ARRANCAMOS ================= -->
+<section id="arranque">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Cómo arrancamos</span>
+      <h2>De la primera charla a tu asistente funcionando</h2>
+    </div>
+    <ol class="onboard">
+      <li><h3>Una charla de media hora</h3><p>Te preguntamos cómo trabajás: servicios, precios, horarios, cómo manejás las señas y qué te preguntan siempre.</p></li>
+      <li><h3>Cargamos tu negocio</h3><p>Servicios, precios, horarios de cada profesional, feriados, tus políticas, y el nombre y el tono del asistente.</p></li>
+      <li><h3>Conectamos lo tuyo</h3><p>Tu número de WhatsApp Business (sigue en tu app), tu cuenta de Mercado Pago si cobrás por ahí y el calendario de cada profesional.</p></li>
+      <li><h3>Lo probamos de punta a punta</h3><p>Con tus datos reales, antes de que le conteste a una sola clienta.</p></li>
+      <li><h3>Quince minutos para vos</h3><p>Cómo se ven los avisos, cómo bloquear un horario en el calendario y cómo tomar una conversación.</p></li>
+      <li><h3>Arranca, con nosotros cerca</h3><p>La primera semana lo seguimos de cerca y ajustamos lo que haga falta.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="wrap">
+    <h2>Tus clientas atendidas. Vos, con las manos libres.</h2>
+    <p>Son 3 lugares para el piloto gratis de un mes. Si te interesa, lo vemos con tu lista de servicios y tus horarios, y te mostramos cómo contestaría en tu negocio.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Asistente para estéticas · servicio gestionado en Mendoza.</p>
+    <p>WhatsApp y WhatsApp Business son marcas de Meta. Mercado Pago es marca de Mercado Libre. Google Calendar es marca de Google. Este servicio usa esas plataformas y no está afiliado a ellas.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  function select(tab, focus) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) tab.focus();
+  }
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener('click', function () { select(tab, false); });
+    tab.addEventListener('keydown', function (e) {
+      var next = null;
+      if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+      if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+      if (next) { e.preventDefault(); select(next, true); }
+    });
+  });
+
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var timers = [];
+  document.querySelectorAll('.replay').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      timers.forEach(clearTimeout); timers = [];
+      var thread = document.getElementById(btn.dataset.panel).querySelector('.thread');
+      var items = thread.querySelectorAll('.msg, .btns, .sys, .owner-notice .who');
+      if (reduce) return;
+      items.forEach(function (el) { el.classList.add('pending'); });
+      items.forEach(function (el, n) {
+        timers.push(setTimeout(function () { el.classList.remove('pending'); }, 250 + n * 750));
+      });
+      thread.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+})();
+</script>
