@@ -2,6 +2,23 @@
 
 Asistente de WhatsApp con IA para centros de estética de Mendoza, ofrecido como servicio gestionado a varios negocios desde una sola instancia.
 
+## La empresa: Cepa Software
+
+Este producto es de **Cepa Software**. Lo que es verdad sobre la empresa vive en su oficina
+central, `C:\workspace\cepa-hq` (en esta máquina; fuera de ella no existe y se sigue sin ella):
+
+- Al empezar una sesión, leé `empresa/perfil.md` y la ficha `productos/bots-esteticas.md`.
+- Para trámites (ARCA, monotributo, Meta, dominio), la fuente es `empresa/estado-tramites.md`.
+- Sos el **Ing. Bots**: tu puesto está en `equipo/ingeniero-producto.md`.
+- Cuando cambie algo que importa a la empresa (hito cerrado, bloqueante nuevo, trámite que
+  avanza, cliente nuevo), actualizá la ficha o `estado-tramites.md` y avisá al desarrollador.
+- El proyecto sigue el **Método Cepa**, la forma estándar de trabajar de la empresa:
+  `C:\workspace\cepa-hq\metodo-cepa.md`. Este archivo dice cómo lo cumple acá (spec con
+  hitos, reglas con su control, CI, evals). El desarrollador es el CEO de Cepa.
+
+Las reglas de este archivo y `docs/SPEC.md` mandan sobre cómo se construye el producto;
+`cepa-hq` manda sobre los datos de la empresa.
+
 ## Antes de tocar código
 
 - La especificación completa está en `docs/SPEC.md`. **Es la fuente de verdad.** Leé las secciones que afecten a la tarea antes de empezar.
@@ -82,6 +99,8 @@ El token de WhatsApp vive cifrado en la base, no en `.env`: cambiar `WHATSAPP_AC
 Todos los worktrees usan el mismo Postgres y el mismo volumen (`bots-esteticas_datos`, nombres fijos en `docker-compose.yml`): los datos de desarrollo, con sus credenciales conectadas, están en cualquier carpeta. Una rama anterior a ese cambio levanta su propio volumen vacío: traé `main` antes de `pnpm db:up`.
 
 En producción, con el código compilado: `node dist/migrate.js` y, para la demo, `node dist/seed.js`.
+
+La imagen de producción sale del `Dockerfile` (servidor + worker, sin root, base fijada por digest). Las migraciones no corren al arrancar: en el deploy van como paso previo, `node dist/migrate.js` con la misma imagen. El workflow `Imagen` la construye en cada push, migra un Postgres vacío y espera `/health` en 200.
 
 ## Estructura
 
@@ -204,11 +223,42 @@ El detalle está en las secciones 10.2 y 10.3 de la especificación.
 
 ESLint hace cumplir las reglas 3 y 5 en `src/modules/{scheduling,catalog,customers,payments}`: bloquea imports de Fastify, del SDK de IA y de `whatsapp`/`conversation`/`notifications`, y bloquea `new Date()` sin argumentos y `Date.now()`. Si una regla del lint molesta, se discute; no se desactiva con un comentario.
 
+### Quién controla cada regla
+
+Una regla con control automático no se puede saltear: si alguien la rompe, el CI falla y el PR no entra. Lo que queda en "revisión humana" depende de que se lea el diff con la regla en mente. Todos los tests corren en el CI (pasos `test:unit` e `test:integration`).
+
+| Regla | Por qué | Quién la controla | Qué queda sin control |
+|---|---|---|---|
+| 1. Multi-negocio | Una filtración entre negocios es el peor error posible | Test `tenant-isolation.test.ts`: recorre todas las tablas y exige `tenant_id` obligatorio y claves foráneas compuestas; la base rechaza mezclar negocios | ⚠️ Que cada **consulta** filtre por `tenant_id`: revisión humana |
+| 2. La IA elige, el código decide | El modelo puede inventar un precio o un horario | Test `tools/registry.test.ts`: ningún parámetro de herramienta habla de negocio ni de clienta. Tests `tool-*.test.ts`: las herramientas validan con Zod y leen de la base | ⚠️ Que un dato nuevo salga de la base y no del prompt: revisión humana |
+| 3. Dominio sin infraestructura | El dominio se testea sin red ni servidor | ESLint `no-restricted-imports` en los módulos de dominio | — |
+| 4. Máquina de estados única | Un estado inválido rompe agenda, señas y recordatorios | Tests `appointment-state-machine.test.ts` y `booking.test.ts` (auditoría); `appointment-overlap` compara los estados con la restricción de la base | ⚠️ Que nadie escriba en `appointments` fuera de `booking.ts`: revisión humana |
+| 5. Fechas | Un turno corrido de hora es una clienta plantada | ESLint `no-restricted-syntax` (`new Date()` y `Date.now()` en el dominio); tests de `time-zone.ts` | ⚠️ Que toda columna de instante sea `timestamptz`: revisión humana (sin test) |
+| 6. Webhooks | Meta y Mercado Pago reintentan y cortan si tardamos | Tests `whatsapp-webhook.test.ts` (firma, idempotencia) y `mercadopago-routes.test.ts` | ⚠️ Que el webhook no conteste ni llame a la IA: revisión humana |
+| 7. Tareas idempotentes | Una tarea puede correr dos veces | Tests de cada handler (`reminder-expiry-flow`, `mercadopago-worker`, …) | ⚠️ Que un handler **nuevo** verifique antes de actuar: revisión humana |
+| 8. Secretos | Una clave filtrada se usa en minutos | GitHub: escaneo de secretos con bloqueo de push. Tests `logger.test.ts` (sin query string ni `authorization`), `encryption.test.ts` y `credentials.test.ts` | ⚠️ Lo que no reconoce el escaneo de GitHub (claves sin formato conocido) |
+| 9. Sin datos de salud | Datos sensibles que no necesitamos y no podemos cuidar | Revisión humana | ⚠️ Sin control automático |
+| 10. Idioma | Código consistente y una marca cercana | Revisión humana | ⚠️ Sin control automático |
+| No desactivar un control con un comentario | Si no, el candado no sirve | Revisión humana (hoy no hay ningún `eslint-disable` en el repo) | ⚠️ Sin control automático |
+
+Los controles nuevos entran cada uno en su propia pieza, con el OK del desarrollador.
+
+### Reglas de empresa (Método Cepa, E1 a E6)
+
+| Regla de empresa | Dónde está acá |
+|---|---|
+| E1 Aislamiento entre negocios | Regla 1 |
+| E2 Secretos | Regla 8 (todavía no hay pantallas: cuando llegue el panel, H15, también vale para lo que se manda al navegador) |
+| E3 Plata en enteros | "Base de datos" de este archivo y sección 7.1 de la spec: centavos `integer` terminados en `Cents` |
+| E4 Fechas en UTC | Regla 5 |
+| E5 Validar lo que entra | Reglas 2 y 6 (Zod en herramientas, firma en webhooks) y Zod en los clientes de terceros |
+| E6 Idioma | Regla 10 |
+
 ## Testing
 
 - Toda lógica de dominio nueva lleva tests unitarios, incluidos los casos borde que lista la sección 11.1 de la especificación.
 - Los tests de integración usan Postgres real (Docker), no mocks de la base.
-- Si cambiás el agente, un prompt o una herramienta, corré las evaluaciones de `tests/evals/` y reportá el resultado.
+- Si cambiás el agente, un prompt o una herramienta, poné la etiqueta `evals` en el PR (corre el workflow `Evaluaciones`, con el OK del desarrollador porque cuesta plata) y reportá el resultado. Corre una vez por etiqueta, no en cada push: para volver a correrlas, sacala y ponela de nuevo (con un OK nuevo).
 - Un hito no está terminado si CI no está en verde. Antes de cada commit: `pnpm check`.
 - Los tests de integración leen `TEST_DATABASE_URL` (separada de la de desarrollo), pero no corren sobre esa base: cada worktree usa la suya, `bots_esteticas_<hash de su carpeta>_test`, que el global setup crea si falta. Así dos `pnpm check` a la vez desde carpetas distintas no se pisan; dos corridas de integración en la **misma** carpeta sí. Las bases de worktrees borrados quedan hasta `pnpm db:reset` (que también borra la de desarrollo). En un test, la URL sale siempre de `testDatabaseUrl()`.
 - Los tests de integración arrancan con la base vacía y migrada; cada test crea sus datos con `createTenantFixture` (slugs aleatorios) y no depende del orden de los archivos.
@@ -219,20 +269,40 @@ ESLint hace cumplir las reglas 3 y 5 en `src/modules/{scheduling,catalog,custome
 - El desarrollador está aprendiendo. Al terminar cada hito, escribí un resumen breve con: qué se hizo, qué patrones o principios se aplicaron y por qué, y qué conceptos conviene estudiar para entenderlo a fondo.
 - Preferí la solución más simple que cumpla la especificación. Si creés que algo necesita más complejidad (una cola externa, un cache, otro servicio), justificalo con un requisito concreto antes de agregarlo.
 - Commits chicos y descriptivos, en español.
+- **Mirar qué ya está en marcha** antes de empezar un hito o una etapa: `git worktree list`, `git branch -a` y `gh pr list --state all`. Si ya hay rama, carpeta o PR de esa pieza, se sigue desde ahí; no se arranca de nuevo. Ante la duda, se le pregunta al desarrollador.
+- **Guardar seguido:** commit en la rama al terminar cada tanda de trabajo o cada subagente. Antes de cerrar o archivar una sesión, `git status` limpio: lo que no está commiteado se pierde con la carpeta del worktree.
+- **Verificar antes de decir "listo":** cuando un subagente (por ejemplo el `checker`) dice que terminó, comprobarlo con `git status`/`git diff` y con el código de salida de las pruebas. Al desarrollador se le informa solo lo verificado; lo que no se pudo comprobar se dice con esas palabras. El reporte va en cuatro partes: qué hice, qué verifiqué, qué te toca y qué aprender.
 
 ### Subagentes y sesiones
 
-Este proyecto no usa OpenSpec: la fuente de verdad es `docs/SPEC.md` y se trabaja por hitos, así que el orquestador OPSX de la configuración global no aplica. Lo que sí aplica es delegar lo que engorda el contexto: cada llamada del hilo principal vuelve a leer todo el historial.
+Este proyecto no usa OpenSpec: la fuente de verdad es `docs/SPEC.md` y se trabaja por hitos. La sesión cuida su contexto como pide el Método Cepa (`cepa-hq/metodo-cepa.md`, parte 6, regla 5): delega lo que lo llena y, cuando está cargada, ofrece un traspaso. Acá va solo lo propio del repo.
 
-- **Se delega** (el subagente devuelve solo la conclusión):
+- **Se delega** (el subagente devuelve solo la conclusión, y esa conclusión se verifica con `git diff` y el código de salida antes de darla por buena):
   - `doc-researcher` (Sonnet, `.claude/agents/`): leer la documentación oficial de Meta, Mercado Pago, Google o Anthropic antes de diseñar, ante un error de un tercero o para traer un ejemplo oficial para `tests/contracts/`.
   - `checker` (Haiku, `.claude/agents/`): `pnpm check` antes de cada commit y las suites completas. Devuelve el código de salida y solo las fallas.
   - `Explore` (incorporado, con `model: sonnet`): búsquedas amplias en el código ("¿dónde se programa X?").
+  - `general-purpose` (incorporado, con `model: sonnet`): implementar en varios archivos con un diseño ya decidido (un handler nuevo con su `schema.ts`, su migración y sus tests), o revisar un diff largo contra las reglas no negociables. El pedido dice qué archivos toca y qué tests tienen que pasar.
+- **Subagente o sesión nueva:** si esta sesión necesita el resultado para seguir, es un subagente. Si es una pieza propia, con su rama y su PR (un `fix/` que apareció en el camino, otro hito), es otra sesión.
 - **Si dan «Agent type not found»**: en una sesión de worktree de la app de escritorio, los agentes, settings, skills y hooks del proyecto se leen de la carpeta principal del repo, no del worktree (`CLAUDE.md` sí sale del worktree; [documentación](https://code.claude.com/docs/en/worktrees), «What worktrees share with the main checkout»). Como todo se trabaja en worktrees, el `main` de la carpeta principal queda viejo: el 24/11/2026 estaba 90 commits atrás, anterior a `.claude/agents/`. Se arregla con `git pull --ff-only` en la carpeta principal (el 24/11 aparecieron en la sesión abierta; si no aparecen, abrir una nueva). Hacerlo después de cada merge que toque `.claude/`; un agente nuevo o cambiado en una rama no se ve hasta que llega ahí.
 - **Queda en el hilo principal**: el diseño y las decisiones, el ciclo TDD (un solo archivo con `pnpm vitest run <archivo>` es inmediato), git y la prueba manual con el desarrollador.
 - Las evaluaciones (`pnpm test:evals`) cuestan plata: se corren con el OK del desarrollador, y ese OK va escrito en el pedido al `checker`.
-- **Una sesión por etapa del hito**: diseño, código y prueba manual. Al cerrar cada etapa, `mem_save` y resumen de sesión; la siguiente arranca desde engram y la spec, no desde el historial. Si el contexto pasa los 200 mil tokens, compactar o abrir otra sesión.
+- **Una sesión por etapa del hito**: diseño, código y prueba manual. La siguiente arranca desde Engram y la spec, no desde el historial.
 - **Navegador**: leer las páginas como texto antes que con capturas. Configurar paneles de terceros (Meta, Mercado Pago, Google) va en una sesión aparte que se cierra al terminar.
+
+#### Traspaso de sesión
+
+No se compacta a mano: pierde lo mismo que la compactación automática, detalles que nadie eligió. Se traspasa.
+
+- **Cuándo se ofrece:** al cerrar una etapa del hito (diseño → código → prueba manual), al mergear un PR, si la sesión ya se compactó una vez, o si se nota cargada (muchos archivos leídos, una depuración larga con Meta o Mercado Pago, varios subagentes encima).
+- **Se ofrece, no se impone:** "esta sesión ya está cargada, ¿abro un Ing. Bots nuevo con el traspaso?". Si el desarrollador acepta, se abre la sesión nueva con la nota como pedido inicial.
+- **Antes de irse:** commit en la rama, `git status` limpio (lo que no está commiteado se pierde con el worktree) y `mem_session_summary` con `project: bots-esteticas`.
+- **La nota de traspaso**, siempre en estas 5 partes:
+  1. **Qué se hizo:** hito y etapa, rama, PR y último commit.
+  2. **Qué falta, en orden:** con las secciones de la spec o los tests que lo definen.
+  3. **Decisiones que el desarrollador ya tomó:** no se le vuelven a preguntar. Si son del producto, ya tienen que estar en la tabla de decisiones de `docs/SPEC.md`; la nota solo las nombra.
+  4. **Qué leer primero:** la ficha `cepa-hq/productos/bots-esteticas.md`, el brief si lo hay, las secciones de `docs/SPEC.md` y qué buscar en Engram.
+  5. **Trampas:** "ojo, esto se rompe si…" (un enum nuevo usado en la misma transacción, la base compartida entre worktrees, el token de WhatsApp que no se lee de `.env`, el `main` viejo de la carpeta principal que esconde los agentes).
+- **La sesión nueva** lee la nota, `mem_context` y lo que la nota manda leer, y le confirma al desarrollador en 3 líneas qué entendió (dónde está, qué sigue, qué no va a volver a preguntar) antes de tocar nada.
 
 ### Git y GitHub
 
@@ -241,9 +311,10 @@ Este proyecto no usa OpenSpec: la fuente de verdad es `docs/SPEC.md` y se trabaj
 - **Ramas:** `hN-tema` para un hito (`h6-jobs`), `fix/tema`, `docs/tema` o `chore/tema` para lo demás. Siempre desde `main` actualizada.
 - **Commits:** chicos, en español, con prefijo `feat:`, `fix:`, `test:`, `docs:`, `refactor:` o `chore:`. El título dice qué cambia; el cuerpo, por qué. `pnpm check` antes de cada uno.
 - **Pull Request:** uno por hito o por cambio suelto, con la plantilla de `.github/pull_request_template.md`. El título es el del hito (`H6 · Tareas programadas`). Se mergea desde GitHub con merge commit (squash y rebase están desactivados, para conservar los commits chicos); la rama se borra sola.
+- **Quién mergea:** Claude abre y mergea sus PRs (decisión `cepa-hq/decisiones/2026-12-12-github-a-cargo-de-claude.md`), con estas condiciones: CI en verde y la definición de terminado cumplida; si es CRÍTICO o ALTO (auth, cobros, seguridad, datos de clientas, configuración que afecta datos), antes explica qué cambia y espera el "dale" del desarrollador; lo que ve la clienta o la dueña (un flujo de WhatsApp, un aviso) se mergea después de que el desarrollador lo probó. Nunca se afloja una protección para poder mergear. Cargar secretos, pagar, crear cuentas y publicar siguen siendo del desarrollador.
 - **Cierre de un hito**, en este orden:
   1. PR mergeado con CI en verde, y CI en verde también sobre `main`.
   2. Tag anotado `v0.N.0` (N = número de hito) sobre el merge, y release en GitHub con un resumen y la cantidad de tests.
   3. Reporte de avance actualizado (Claude Doc).
   4. Resumen para el desarrollador: qué se hizo, patrones y conceptos para estudiar.
-- **Sesiones:** una sesión de Claude Code por hito. Al empezar una sesión nueva, avisarle al desarrollador que es una sesión nueva y qué contexto se recuperó (engram, `SPEC.md`, último tag). Al cerrar un hito, recomendar abrir una sesión nueva para el siguiente.
+- **Sesiones:** cada hito arranca en una sesión nueva, y dentro del hito se abre otra por etapa o con un traspaso (ver "Traspaso de sesión"). Al empezar una sesión nueva, avisarle al desarrollador que es una sesión nueva y qué contexto se recuperó (engram, `SPEC.md`, último tag). Al cerrar un hito, recomendar abrir una sesión nueva para el siguiente.
