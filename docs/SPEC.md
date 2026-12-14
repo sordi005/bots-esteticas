@@ -419,7 +419,7 @@ Detalle de los ecos (H13):
 - **[D]** La pausa vence sola por fecha: no hace falta una tarea programada. Al procesar una conversación con la pausa vencida, el asistente vuelve a estar activo y contesta normalmente.
 - **[D]** Mientras el asistente está pausado, los mensajes de la clienta se marcan como procesados sin llamar al modelo ni contestar. Así no se acumulan para cuando se reanude: los atiende la persona. La única excepción es el comprobante de una seña, que el código registra igual (4.5).
 - **[D]** Que venza la pausa no resuelve la derivación: queda abierta hasta que la resuelva una persona.
-- **[D]** La dueña la resuelve con el botón "Ya la atendí" del aviso (H9; desde H15 también desde el panel). Resolverla **reanuda el asistente** en esa conversación en ese momento, igual que cuando vence la pausa (`resumed_at`): es la señal más explícita de que terminó. Si el asistente ya se había reanudado, o en esa conversación hay una derivación más nueva abierta, solo la marca como resuelta. Tocar el botón de una derivación ya resuelta no cambia nada.
+- **[D]** La dueña la resuelve con el botón "Ya la atendí" del aviso (H9; desde la fase 3, también desde el panel). Resolverla **reanuda el asistente** en esa conversación en ese momento, igual que cuando vence la pausa (`resumed_at`): es la señal más explícita de que terminó. Si el asistente ya se había reanudado, o en esa conversación hay una derivación más nueva abierta, solo la marca como resuelta. Tocar el botón de una derivación ya resuelta no cambia nada.
 - **[D]** Al reanudarse, el asistente no ve lo que se habló antes: eso ya lo atendió (o lo está atendiendo) una persona. Se guarda cuándo se reanudó (`resumed_at`), el historial que ve el modelo arranca ahí (también las opciones elegidas que habilitan reservar o reprogramar: una elección de antes de la derivación ya no cuenta) y el contexto de la vuelta le avisa que se reanudó después de que la atendió una persona del equipo (con o sin derivación: la pausa puede venir de un eco), para que atienda solo el pedido nuevo. Sin esto, la prueba manual con Meta mostró un ciclo: al vencer la pausa, el modelo veía en el historial a la clienta pidiendo una persona sin respuesta ("¿qué pasó con la persona?") y volvía a derivar, sin atender el turno que pedía. Los mensajes que la dueña manda desde su app (ecos, H13) no entran en ese historial, así que el ciclo no se cortaría solo.
 - **[D]** Regla de oro: **si la dueña escribió en una conversación, el asistente se calla.** Es preferible que el asistente no conteste a que se pise con ella.
 
@@ -823,7 +823,7 @@ Así, "una sola ejecución por conversación a la vez" (6.5) lo garantiza la bas
 | Errores y alertas | Sentry (`@sentry/node`, solo errores) | Excepciones, alertas de 10.3 por email y monitor externo de `/health` en un solo lugar (10.2) |
 | Local | Docker Compose (Postgres) | |
 | Panel admin | Mínimo, servido por el mismo backend. Next.js recién en la fase 3 | No construir dos apps en el MVP |
-| Hosting | [S] Un VPS chico o una plataforma con contenedores, más Postgres con backups diarios. Corre la imagen del `Dockerfile` (servidor + worker en un solo proceso, sin root y con el código de solo lectura). Las migraciones no corren al arrancar: son un paso previo del deploy (`node dist/migrate.js` con la misma imagen), así dos réplicas no migran a la vez | Hace falta un proceso siempre prendido para el worker. Vercel no sirve bien para esto. Comparar precios actuales antes de elegir |
+| Hosting | [D] Render, región Frankfurt: un servicio web pago (no se duerme) y Postgres 17 administrado en un plan pago, con backups (13 y decisión 62). Corre la imagen del `Dockerfile` (servidor + worker en un solo proceso, sin root y con el código de solo lectura). Las migraciones no corren al arrancar: son un paso previo del deploy (`node dist/migrate.js` con la misma imagen), así dos réplicas no migran a la vez | Hace falta un proceso siempre prendido para el worker. Vercel no sirve bien para esto. Comparar precios actuales antes de elegir |
 
 **[D]** Idioma del código: identificadores en inglés (`appointments`, `customer`), textos para la clienta y la dueña en español. Los estados en el código van en inglés (`PENDING_DEPOSIT`); este documento usa su traducción.
 
@@ -884,8 +884,8 @@ Así, "una sola ejecución por conversación a la vez" (6.5) lo garantiza la bas
 
 - **[D] Coexistencia como requisito del MVP.** La dueña sigue usando su app de WhatsApp Business con el mismo número, y los mensajes que ella manda desde la app le llegan al sistema como "ecos". Eso es lo que permite la regla "si la dueña escribió, el asistente se calla" (4.8).
 - Condiciones de la coexistencia a tener en cuenta en el onboarding (documentación oficial de Meta, "Registrar usuarios de la app de WhatsApp Business", revisada el 06/11/2026):
-  - **[D]** Un número se conecta con coexistencia solo con el **registro insertado** (Embedded Signup) de un socio de soluciones o un **proveedor de tecnología**. Para serlo, Yordi tiene que verificar su negocio en Meta y pasar la revisión de la app, que da el acceso avanzado a `whatsapp_business_messaging` y `whatsapp_business_management` (sección 15, antes de vender). El flujo del registro entra en el panel (H15). Para un número propio (de quien administra la app) hay un camino más corto, sin registro insertado ni ser proveedor de tecnología: desde el panel de la app en Meta, agregar el número y confirmarlo escaneando un QR con la app de WhatsApp Business. Así se conectó el número de la prueba de H13 (23/11/2026); para el número de un cliente no sirve.
-  - **[D] Versión del registro insertado** (documentación oficial de Meta, página "Versions" de Embedded Signup, revisada el 24/11/2026): v2 y v3 quedaron deprecados el 15/10/2026, y Meta atiende como v4 los pedidos que las nombran. H15 se hace sobre v4 como mínimo, que pide una configuración nueva de Facebook Login for Business, con `featureType: "whatsapp_business_app_onboarding"` para la coexistencia. Ya existe v5 (20/10/2026), con la coexistencia activada por defecto: al diseñar H15 se decide cuál usar.
+  - **[D]** Un número se conecta con coexistencia solo con el **registro insertado** (Embedded Signup) de un socio de soluciones o un **proveedor de tecnología**. Para serlo, Yordi tiene que verificar su negocio en Meta y pasar la revisión de la app, que da el acceso avanzado a `whatsapp_business_messaging` y `whatsapp_business_management` (sección 15, antes de vender). El flujo del registro entra en H15a (alta por Meta, 13). Para un número propio (de quien administra la app) hay un camino más corto, sin registro insertado ni ser proveedor de tecnología: desde el panel de la app en Meta, agregar el número y confirmarlo escaneando un QR con la app de WhatsApp Business. Así se conectó el número de la prueba de H13 (23/11/2026); para el número de un cliente no sirve.
+  - **[D] Versión del registro insertado** (documentación oficial de Meta, página "Versions" de Embedded Signup, revisada el 24/11/2026): v2 y v3 quedaron deprecados el 15/10/2026, y Meta atiende como v4 los pedidos que las nombran. H15a se hace sobre v4 como mínimo, que pide una configuración nueva de Facebook Login for Business, con `featureType: "whatsapp_business_app_onboarding"` para la coexistencia. Ya existe v5 (20/10/2026), con la coexistencia activada por defecto: al diseñar H15 se decide cuál usar.
   - La dueña tiene que usar la app de WhatsApp Business 2.24.17 o posterior.
   - Si el celular principal de la dueña queda inactivo unos 14 días, Meta desconecta el número de la API (webhook `account_update`, evento `PARTNER_REMOVED`, motivo `PRIMARY_INACTIVITY`); un dispositivo vinculado inactivo 30 días, igual. **Hay que monitorearlo** (sección 10.3).
   - Al conectar, se desvinculan los dispositivos acompañantes (como WhatsApp Web) y hay que volver a vincular los compatibles (todos menos WhatsApp para Windows y para WearOS).
@@ -896,7 +896,7 @@ Así, "una sola ejecución por conversación a la vez" (6.5) lo garantiza la bas
 - **[D] Ecos (H13):** el campo `smb_message_echoes` trae los mensajes que la dueña manda desde la app o un dispositivo vinculado: texto, imagen, video, documento, y también editar (`edit`) o borrar (`revoke`) un mensaje. Cada eco dice a quién se mandó (`to`, el teléfono de la clienta, que falta si ella solo tiene nombre de usuario) y cuándo. Los mensajes que manda la API no llegan como eco. Qué se hace con ellos: 4.8 y 6.5.
 - **[D]** No se sincroniza el historial ni los contactos de la app (campos `history` y `smb_app_state_sync`): las clientas se crean cuando escriben, y no se copian a nuestra base seis meses de chats con datos que no necesitamos (9.2). Meta solo permite sincronizar dentro de las 24 horas del registro; cambiar de idea después obliga a registrar el número de nuevo.
 - **[D]** `pnpm whatsapp:connect` informa si el número está en coexistencia: Meta lo confirma con `is_on_biz_app` en `true` y `platform_type` en `CLOUD_API`.
-- **[D] (H14)** El negocio guarda el id de su cuenta de WhatsApp Business: `account_update` y los cambios de plantillas llegan identificados por la cuenta, no por el número (6.5). En desarrollo lo carga `pnpm whatsapp:connect`; desde H15, el registro insertado, que lo devuelve. **[D] (H14)** También guarda desde cuándo el número está en coexistencia, según Meta al conectarlo (vacío si no lo está): la alerta de ecos cuenta desde ahí si todavía no llegó ninguno (10.3). Reconectar no reinicia la fecha.
+- **[D] (H14)** El negocio guarda el id de su cuenta de WhatsApp Business: `account_update` y los cambios de plantillas llegan identificados por la cuenta, no por el número (6.5). En desarrollo lo carga `pnpm whatsapp:connect`; desde H15a, el registro insertado, que lo devuelve. **[D] (H14)** También guarda desde cuándo el número está en coexistencia, según Meta al conectarlo (vacío si no lo está): la alerta de ecos cuenta desde ahí si todavía no llegó ninguno (10.3). Reconectar no reinicia la fecha.
 - **[D]** Si un negocio no califica para coexistencia, no entra al MVP. Queda en espera hasta la fase 3, cuando exista el panel de la dueña para responder conversaciones.
 - **Plantillas:** se crean y aprueban en la cuenta de cada negocio durante el onboarding. Mínimo: recordatorio del día anterior (utilidad, con 3 botones) y aviso de reserva vencida (utilidad).
 - **[D] Plantillas (H10):** las define el código (`whatsapp/templates.ts`): nombre, categoría, idioma `es_AR`, texto, variables con nombre (`{{servicio}}`) y botones. El texto sirve para mostrar en el historial del modelo lo que se envió (los avisos del sistema se marcan como tales, 4.5) y para verificar la plantilla aprobada.
@@ -910,13 +910,13 @@ Así, "una sola ejecución por conversación a la vez" (6.5) lo garantiza la bas
   - El token de acceso que da el panel de prueba vence en pocas horas. Para cualquier uso que no sea una prueba corta hace falta un token que no venza (usuario del sistema o el que entrega el registro del negocio).
 - **[D] El webhook necesita dos suscripciones** (aprendido en la prueba de H5: el panel mostró el paso como hecho sin haber guardado ninguna):
   1. La app, al objeto `whatsapp_business_account` con los campos `messages`, `smb_message_echoes` (desde H13), `account_update` y `message_template_status_update` (desde H14): `POST /{app-id}/subscriptions`. Es una sola vez para todo el servicio.
-  2. **La cuenta de WhatsApp Business de cada negocio, a la app**: `POST /{waba-id}/subscribed_apps`. Va en el onboarding de cada negocio (H15) y se verifica con un `GET` al mismo endpoint.
+  2. **La cuenta de WhatsApp Business de cada negocio, a la app**: `POST /{waba-id}/subscribed_apps`. Va en el onboarding de cada negocio (H15a) y se verifica con un `GET` al mismo endpoint.
 - **[?] Identificación sin número de teléfono.** Los webhooks reales ya traen `user_id` / `from_user_id` además de `wa_id`: es el identificador que Meta asocia a los nombres de usuario de WhatsApp. Si una clienta con nombre de usuario puede escribir sin que llegue su número, hoy el mensaje se descarta como inválido (las clientas se identifican por teléfono, sección 7). Revisar la documentación oficial de Meta y decidir el modelo de identidad antes del piloto.
 - **[D]** Se registra el costo estimado de cada mensaje enviado por categoría, para el reporte y para detectar abusos. Desde H5 se guarda la categoría que informa Meta. El costo en dólares necesita la tabla de precios vigente (sección 15) y se calcula cuando exista.
 - **[S]** Credenciales:
   - El App Secret y el token de verificación del webhook son de la app de Meta del servicio, una sola para todos los negocios, y van en variables de entorno.
   - El token de acceso es de cada negocio: se guarda cifrado en `tenant_credentials`.
-  - En desarrollo, `pnpm whatsapp:connect <negocio>` conecta un número. Desde H15, eso se hace desde el panel.
+  - En desarrollo, `pnpm whatsapp:connect <negocio>` conecta un número. Desde H15a, con el registro insertado.
 - **[S]** Versión de la Graph API configurable: v26.0 desde el 07/10/2026 (publicada el 29/07/2026). Su registro de cambios no toca la Cloud API de WhatsApp; los protocolos heredados que elimina (`pretty`, `debug`, `date_format`, `ETag`, `GET /?ids=`) no se usan. Antes de subir de versión, revisar el registro de cambios de la Graph API y el de la plataforma de WhatsApp.
 - **[D]** Antes de enviar, el código valida los límites de Meta: texto de hasta 4096 caracteres; hasta 3 botones con títulos de hasta 20; listas de hasta 10 filas, con títulos de hasta 24 y descripciones de hasta 72. Un mensaje inválido nunca llega a la API.
 
@@ -933,7 +933,7 @@ La dueña responde a esos avisos con botones ("Recibida", "No llegó", "Ya la at
 Detalle (H9):
 
 - **[S]** El número de avisos se configura con `NOTIFICATIONS_PHONE_NUMBER_ID` y `NOTIFICATIONS_ACCESS_TOKEN` (es del servicio, no de un negocio: va en variables de entorno, como el App Secret). Sin configurar, los avisos salen del número de cada negocio: así funciona la demo de la fase 0 (13), con el número de prueba de Meta.
-- **[D]** El teléfono de la dueña se guarda como lo identifica WhatsApp (`+549…`, sin el 15), porque contra ese número se reconocen sus respuestas (6.5). En desarrollo se carga con `pnpm owner:phone <negocio> <teléfono>`; desde H15, en el panel.
+- **[D]** El teléfono de la dueña se guarda como lo identifica WhatsApp (`+549…`, sin el 15), porque contra ese número se reconocen sus respuestas (6.5). En desarrollo se carga con `pnpm owner:phone <negocio> <teléfono>`; desde H15b, en el archivo del negocio.
 - **[D] Ventana de 24 horas:** WhatsApp solo deja mandar mensajes libres a quien le escribió a ese número en las últimas 24 horas; fuera de eso hacen falta plantillas aprobadas. En H9 los avisos son mensajes interactivos (la imagen del comprobante como encabezado, hasta 3 botones), que en la demo llegan porque la dueña le escribe al número de prueba. Desde H10, si Meta rechaza el aviso por estar fuera de la ventana (131047), la misma tarea lo envía con su plantilla (8.1, 6.7). Si la plantilla tampoco sale (no está aprobada, está pausada), el aviso queda fallido con el error de Meta y levanta la alerta de envíos fallidos (10.3).
 - **[D]** La imagen del comprobante se descarga del número del negocio y se vuelve a subir al número que envía el aviso: Meta no documenta que el id de una imagen recibida sirva para enviarla, y los ids de los webhooks vencen a los 7 días. La imagen no se guarda en nuestra base.
 - **[D]** Los textos de los avisos los escribe el código, nunca el modelo, y no incluyen datos de salud: una derivación por tema sensible muestra el resumen fijo (4.8).
@@ -942,7 +942,7 @@ Detalle (H9):
 
 - **[S]** Conexión por **OAuth**: la dueña autoriza desde un link y el sistema obtiene un token para crear cobros en su cuenta. Es más seguro que pedirle que copie credenciales.
   - Requisitos (revisados el 29/10/2026 en la documentación oficial): una aplicación del servicio en "Tus integraciones" de Mercado Pago, con su `client_id` y `client_secret` y la URL de redirección registrada (tiene que ser fija). Para cobrar en la cuenta del negocio sin comisión no hace falta ningún programa de integradores ni aprobación. El código de autorización vale 10 minutos y una sola vez; el token de acceso, 180 días; el de renovación se puede reusar.
-  - **[D]** En desarrollo, `pnpm mercadopago:connect <negocio>` imprime el link de autorización (desde H15, el panel). El link lleva un `state` firmado por el servidor con el negocio y un vencimiento de 15 minutos: así la vuelta sabe de qué negocio es sin guardar nada, y nadie puede conectar su cuenta a otro negocio. Sin PKCE: el secreto de la aplicación vive en el servidor.
+  - **[D]** En desarrollo, `pnpm mercadopago:connect <negocio>` imprime el link de autorización (también en producción hasta la fase 3, cuando lo haga el panel). El link lleva un `state` firmado por el servidor con el negocio y un vencimiento de 15 minutos: así la vuelta sabe de qué negocio es sin guardar nada, y nadie puede conectar su cuenta a otro negocio. Sin PKCE: el secreto de la aplicación vive en el servidor.
   - **[D]** La vuelta (`/mercadopago/oauth/callback`) verifica el `state`, canjea el código por los tokens y los guarda cifrados con su vencimiento (`tenant_credentials`), y le muestra a la dueña una página que dice que quedó conectado.
   - **[S]** Las pruebas usan cuentas de prueba de Mercado Pago, todas creadas desde la aplicación del servicio: una **integradora** («Marketplace» en el panel), que es la dueña de una aplicación de prueba aparte, una **vendedora** que la autoriza por OAuth y una **compradora** que paga. Así lo pide el modelo marketplace, y lo es: una preferencia creada con el token OAuth de un negocio queda como `marketplace` de la aplicación. Con la aplicación de una cuenta real y vendedora y compradora de prueba, el checkout falla al pagar (prueba manual de H11). En desarrollo el `.env` lleva la aplicación de prueba; en producción, la real: mismas variables, otro entorno.
   - **[S]** Los tokens se piden sin `test_token`: los de una vendedora de prueba ya operan en el mundo de prueba, y los pagos hechos con credenciales de prueba no mandan avisos (documentación de notificaciones de Checkout Pro). `MERCADOPAGO_TEST_TOKEN=true` queda solo para desarrollo: en producción el servidor no arranca con esa variable.
@@ -1163,7 +1163,7 @@ Fidelización, promociones automáticas, lista de espera, importador de clientas
 
 ### Fase 3 — Escala
 
-Panel de la dueña, bandeja de conversaciones propia (para negocios sin coexistencia), otros rubros.
+Panel de la dueña, panel admin web (hasta entonces, los negocios se cargan por archivo: H15b), bandeja de conversaciones propia (para negocios sin coexistencia), otros rubros.
 
 ### Hitos para Claude Code
 
@@ -1188,18 +1188,24 @@ El detalle del flujo de ramas, commits y PR está en `CLAUDE.md`.
 | H8 | Herramientas de reserva, reprogramación, cancelación y derivación con pausa. El worker respeta la pausa, guarda la respuesta antes de enviarla y deriva al segundo intento fallido. Desde acá, producción procesa conversaciones. Los avisos a la dueña y el cobro de la seña quedan para H9 y H11 | 30 evaluaciones pasando |
 | H9 | Seña por transferencia + número de avisos a la dueña con botones (comprobantes, derivaciones con "Ya la atendí", cancelaciones y reprogramaciones), con mensajes interactivos | Flujo completo en el número de prueba |
 | H10 | Recordatorios con plantillas y vencimiento de reservas. Plantillas del número de avisos y del aviso a la clienta cuando la dueña responde fuera de la ventana de 24 horas (4.5, 8.2) | Tests de jobs + prueba manual |
-| **Demo** | Grabar el video de 60 segundos | — |
 | H11 | Mercado Pago: OAuth, preferencias, webhook | Cobro de prueba confirmado |
 | H12 | Google Calendar: escritura y bloqueos | Turno aparece y bloqueo se respeta |
 | H13 | Coexistencia: ecos y pausa automática | Prueba manual con un número real |
 | H14 | Observabilidad: Sentry, alertas de 10.3, monitor externo y chequeo de la cola en `/health` (10.2) | Alerta de prueba recibida por email, y alerta del monitor con el servidor apagado |
-| H15 | Panel admin mínimo para cargar un negocio sin tocar la base a mano, con el registro insertado de Meta (v4 o posterior) para conectar el número con coexistencia (8.1) | Onboarding de un negocio de prueba desde el panel |
-| H16 | Resumen diario y reporte mensual | Mensajes recibidos en el número de la dueña de prueba |
+| **A** | Asistente estable: PRs #25 y #26 de evaluaciones | Evaluaciones en verde con el OK del desarrollador |
+| **Producción** | Render, Frankfurt: servicio, Postgres, backups, secretos, monitor y webhook de Meta a la URL pública. `docs/produccion.md` con cómo se despliega y se restaura | Restauración probada en una base nueva y `/health` en 200 |
+| **Demo** | Datos de ejemplo creíbles, guion `docs/demo.md` y el chip de Cepa apuntando a producción. El video de 60 segundos es opcional | Guion ensayado completo de punta a punta |
+| H15b | Carga de un negocio desde un archivo validado con Zod, en una transacción, con test de aislamiento | Un negocio de prueba cargado y actualizado desde su archivo |
+| **E** | Pendientes de 15 "antes del piloto": cancelación fuera de plazo desde el aviso, mensajes demorados, identidad sin número | Cada uno con su criterio al diseñarlo |
+| H15a | Alta por Meta: registro insertado (v4 o posterior) con coexistencia, suscripción de la cuenta y plantillas por API (8.1). Una página mínima protegida, no el panel. Espera la verificación y la revisión de la app | Onboarding de un número de prueba con el registro insertado |
 | **Piloto** | Primer cliente real | — |
+| H16 | Reporte mensual (10.4), antes del primer día 1 del piloto. El resumen diario queda para cuando lo pida una dueña | Mensaje recibido en el número de la dueña de prueba |
 
-### Propuesta 14/12/2026: listo para mostrar y piloto mínimo [?]
+**[D]** Orden aprobado el 14/12/2026 (detalle abajo). H15b lleva el tag `v0.15.0` y H15a `v0.15.1`; las filas en negrita no llevan tag.
 
-> **Estado: propuesta, espera el OK del desarrollador.** Nada de esta sección se implementa hasta que se apruebe y sus reglas pasen a [D]. Sale del pedido de la Etapa 2 de la empresa: el bot y el sistema de kioscos se construyen hasta poder mostrarlos, y recién ahí se buscan pilotos (decisión del 14/12/2026 en la oficina central de Cepa).
+### Propuesta 14/12/2026: listo para mostrar y piloto mínimo [D]
+
+> **Estado: aprobada por el desarrollador el 14/12/2026.** Sus piezas están en la tabla de hitos de arriba y sus decisiones en el registro (14, decisiones 61 a 66). Sale del pedido de la Etapa 2 de la empresa: el bot y el sistema de kioscos se construyen hasta poder mostrarlos, y recién ahí se buscan pilotos (decisión del 14/12/2026 en la oficina central de Cepa).
 
 #### Qué anda hoy
 
@@ -1307,18 +1313,18 @@ Render, revisado el 14/12/2026 en su documentación oficial ([precios](https://r
 | Espacio de trabajo | Hobby | USD 0 | Pro cuesta USD 25 y solo sube la restauración a cualquier momento de 3 a 7 días |
 | **Total** | | **USD 13** | Más el modelo de IA (con su límite de gasto) |
 
-Backups: Render permite restaurar la base a cualquier momento de los últimos 3 días (Hobby), y siempre en una base nueva, sin tocar la original. Además, exportes a pedido que se guardan 7 días. **[?] Propuesta:** Hobby para el piloto, con un export a pedido antes de cada deploy que traiga migraciones; pasar a Pro con el segundo cliente. Frankfurt figura como región, pero la página no confirma que sirva para Postgres: se confirma al crearla.
+Backups: Render permite restaurar la base a cualquier momento de los últimos 3 días (Hobby), y siempre en una base nueva, sin tocar la original. Además, exportes a pedido que se guardan 7 días. **[D]** Hobby para el piloto, con un export a pedido antes de cada deploy que traiga migraciones; pasar a Pro con el segundo cliente. Frankfurt figura como región, pero la página no confirma que sirva para Postgres: se confirma al crearla.
 
-#### Decisiones que pide esta propuesta
+#### Decisiones aprobadas (14/12/2026)
 
-1. **El orden de piezas A → G.** Recomendación: aprobarlo.
-2. **Producción en Render ahora, antes de la demo** (USD 13 por mes, Hobby). Recomendación: sí.
-3. **El chip de Cepa como número de la demo.** Recomendación: sí.
-4. **H15 partido en H15a (alta por Meta) y H15b (carga por archivo), con el panel web a la fase 3.** Recomendación: sí.
-5. **H16 recortado al reporte mensual, antes del primer día 1 del piloto.** Recomendación: sí.
-6. **No tomar la vía del desarrollador directo; revisar el 31/01/2027.** Recomendación: sí.
+1. **El orden de piezas A → G.**
+2. **Producción en Render ahora, antes de la demo** (USD 13 por mes, Hobby).
+3. **El chip de Cepa como número de la demo.**
+4. **H15 partido en H15a (alta por Meta) y H15b (carga por archivo), con el panel web a la fase 3.**
+5. **H16 recortado al reporte mensual, antes del primer día 1 del piloto.**
+6. **No tomar la vía del desarrollador directo; revisar el 31/01/2027.**
 
-Cuando se aprueben, estas reglas pasan a [D], la tabla de hitos se actualiza y las decisiones entran al registro (14).
+El desarrollador aprobó las 6 el 14/12/2026.
 
 ---
 
@@ -1386,6 +1392,12 @@ Cuando se aprueben, estas reglas pasan a [D], la tabla de hitos se actualiza y l
 | 58 | Sentry en la Unión Europea | Estados Unidos | Para la Ley 25.326 la Unión Europea tiene protección adecuada (9.2); no se puede cambiar después |
 | 59 | Las alertas del webhook de Meta salen en el momento | Programar una tarea por cada cambio de cuenta | No guardan ni contestan nada: una alerta es un log con transporte. Una tarea sumaría una fila y una vuelta sin ganar nada |
 | 60 | Aceptar que los chequeos de Sentry Uptime se guarden fuera de la Unión Europea | Otro monitor externo con datos en la UE | Un chequeo de `/health` no lleva datos de las clientas ni ids; otro servicio sumaría otro canal de alertas |
+| 61 | Orden: asistente estable, producción, demo y salir a mostrar; después carga por archivo, pendientes, alta por Meta y piloto | Esperar a Meta para todo | Solo el alta del número de un cliente depende de Meta; la demo y la producción no |
+| 62 | Render en Frankfurt, workspace Hobby (USD 13 por mes), con un export antes de cada deploy con migraciones | Un VPS propio, o el workspace Pro | Plataforma administrada, con migraciones como paso previo y backups restaurables a una base nueva. Pro solo sube la restauración de 3 a 7 días: con el segundo cliente |
+| 63 | El chip de Cepa, ya en coexistencia, es el número de la demo | El número de prueba de Meta | La dueña prueba desde su celular sin estar en la lista de 5 destinatarios permitidos |
+| 64 | H15 partido: H15b carga por archivo, H15a alta por Meta; el panel web a la fase 3 | El panel completo antes del piloto | El primer negocio casi no cambia; el panel no destraba nada que el archivo no resuelva |
+| 65 | H16 recortado al reporte mensual | Resumen diario y reporte antes del piloto | El reporte es el que sostiene la renovación; el resumen diario espera a que lo pida una dueña |
+| 66 | Esperar la verificación de Meta para el primer cliente; revisar el 31/01/2027 | Que la estética sea desarrolladora directa de su propia app | Pide guardar el secreto de la app por negocio (seguridad que se tira) y un onboarding pesado para la dueña; la documentación no aclara si vale operada por un proveedor |
 
 ---
 
@@ -1413,7 +1425,7 @@ Cuando se aprueben, estas reglas pasan a [D], la tabla de hitos se actualiza y l
 | Precios vigentes de la API de Meta para Argentina y del modelo de IA | Definir precios del abono |
 | Lista oficial de feriados nacionales 2027 (todavía no publicada al 24/11/2026). Los inamovibles ya están cargados (migración 0023); faltan los trasladables: Güemes, San Martín, Diversidad Cultural y Soberanía Nacional (el 20/11/2027 cae sábado: viernes 19 o lunes 22, según decida Jefatura de Gabinete). El primero, Güemes, entra en la anticipación de 30 días alrededor del 22/5/2027 | Mayo de 2027 |
 | Meta clasificó la plantilla `reserva_vencida` como marketing, no como utilidad (8.1), seguramente por la invitación a pedir otro horario: sale más cara y tiene límites de envío por persona. Casi nunca se usa, porque la clienta reservó por chat hace menos de una hora y el aviso entra como mensaje libre; solo saldría con un plazo de seña de casi un día. Decidido en H10: queda así. Revisar con un negocio real si usa plazos largos | Piloto |
-| La dueña no puede ejecutar una cancelación fuera de plazo que decide aceptar (4.6): el aviso de derivación solo tiene "Ya la atendí" y el panel llega en H15. Mientras tanto el turno sigue confirmado, ocupa el horario y la clienta recibe el recordatorio. Borrar el evento del calendario no lo cancela (8.4). Lo encontró la prueba manual de H12. Propuesta: un botón "Cancelar el turno" en el aviso de derivación por cancelación fuera de plazo, que cancela con `booking.ts` (con su evento de auditoría) y así también borra el evento del calendario | Piloto |
+| La dueña no puede ejecutar una cancelación fuera de plazo que decide aceptar (4.6): el aviso de derivación solo tiene "Ya la atendí" y el panel llega en la fase 3 (pieza E de 13). Mientras tanto el turno sigue confirmado, ocupa el horario y la clienta recibe el recordatorio. Borrar el evento del calendario no lo cancela (8.4). Lo encontró la prueba manual de H12. Propuesta: un botón "Cancelar el turno" en el aviso de derivación por cancelación fuera de plazo, que cancela con `booking.ts` (con su evento de auditoría) y así también borra el evento del calendario | Piloto |
 | Mensajes que Meta entrega con demora. Si el servidor no respondió, Meta reintenta el webhook más tarde, y el mensaje puede llegar después de otros más nuevos que ya se contestaron. En la prueba manual de H9, un «quiero reservar un turno» llegó 6 minutos tarde, después de la reserva, y el asistente lo contestó como un pedido nuevo. Propuesta: avisarle al modelo en el historial que ese mensaje llegó con demora y es anterior a su última respuesta. No se descarta, porque puede traer una pregunta real | Piloto |
 
 ---
