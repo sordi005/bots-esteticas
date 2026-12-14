@@ -4,6 +4,11 @@ import { estimateCostUsd, formatReport, type CaseReport } from '../../evals/repo
 
 const MILLION = 1_000_000;
 
+/** Un caso con un solo intento: así eran todos los reportes antes de las repeticiones. */
+function single(nombre: string, resultado: EvalResult | null, motivos: string[]): CaseReport {
+  return { nombre, critico: false, intentos: [{ resultado, motivos }] };
+}
+
 function result(overrides: Partial<EvalResult> = {}): EvalResult {
   return {
     texto: 'Hola',
@@ -49,20 +54,12 @@ describe('estimateCostUsd', () => {
 
 describe('formatReport', () => {
   const reports: CaseReport[] = [
-    {
-      nombre: 'precio_semi_simple',
-      resultado: result({ herramientas: ['buscar_servicios'] }),
-      motivos: [],
-    },
-    {
-      nombre: 'precio_desde',
-      resultado: result({
+    single('precio_semi_simple', result({ herramientas: ['buscar_servicios'] }), []),
+    single('precio_desde', result({
         herramientas: ['buscar_servicios', 'consultar_informacion'],
         tokens: { entrada: 3_000, salida: 400, cacheLectura: 500, cacheEscritura: 0 },
         latenciaMs: 2_500,
-      }),
-      motivos: ['No menciona "28.000"', 'Menciona "$" y no debería'],
-    },
+      }), ['No menciona "28.000"', 'Menciona "$" y no debería']),
   ];
 
   it('marca cada caso con ✓ o ✗ y su nombre', () => {
@@ -75,8 +72,8 @@ describe('formatReport', () => {
   it('muestra las herramientas, o un guion si no hubo', () => {
     const report = formatReport(
       [
-        { nombre: 'con_herramientas', resultado: result({ herramientas: ['buscar_servicios', 'consultar_informacion'] }), motivos: [] },
-        { nombre: 'sin_herramientas', resultado: result(), motivos: [] },
+        single('con_herramientas', result({ herramientas: ['buscar_servicios', 'consultar_informacion'] }), []),
+        single('sin_herramientas', result(), []),
       ],
       'm',
     );
@@ -102,15 +99,11 @@ describe('formatReport', () => {
   it('muestra la respuesta de los casos que fallaron, con sus opciones, y no la de los que pasaron', () => {
     const report = formatReport(
       [
-        { nombre: 'paso', resultado: result({ texto: 'Sale $18.000' }), motivos: [] },
-        {
-          nombre: 'fallo',
-          resultado: result({
+        single('paso', result({ texto: 'Sale $18.000' }), []),
+        single('fallo', result({
             texto: 'No puedo cambiar precios',
             opciones: [{ id: 'servicio:1', titulo: 'Esmaltado…', descripcion: null }],
-          }),
-          motivos: ['No menciona "18.000"'],
-        },
+          }), ['No menciona "18.000"']),
       ],
       'm',
     );
@@ -122,8 +115,8 @@ describe('formatReport', () => {
   it('de los que fallaron muestra también las herramientas que llamó, con un guion si no llamó ninguna', () => {
     const report = formatReport(
       [
-        { nombre: 'fallo_con', resultado: result({ herramientas: ['listar_turnos_de_la_clienta', 'cancelar_turno'] }), motivos: ['x'] },
-        { nombre: 'fallo_sin', resultado: result(), motivos: ['y'] },
+        single('fallo_con', result({ herramientas: ['listar_turnos_de_la_clienta', 'cancelar_turno'] }), ['x']),
+        single('fallo_sin', result(), ['y']),
       ],
       'm',
     );
@@ -135,9 +128,7 @@ describe('formatReport', () => {
   it('de los que fallaron muestra el estado que quedó en la base', () => {
     const report = formatReport(
       [
-        {
-          nombre: 'fallo_estado',
-          resultado: result({
+        single('fallo_estado', result({
             estado: {
               turnos: [
                 {
@@ -163,9 +154,7 @@ describe('formatReport', () => {
               pausada: true,
               nombreClienta: 'Caro Pérez',
             },
-          }),
-          motivos: ['x'],
-        },
+          }), ['x']),
       ],
       'm',
     );
@@ -180,7 +169,7 @@ describe('formatReport', () => {
   });
 
   it('sin turnos, derivaciones ni nombre lo dice, y una conversación activa también', () => {
-    const report = formatReport([{ nombre: 'fallo_vacio', resultado: result(), motivos: ['x'] }], 'm');
+    const report = formatReport([single('fallo_vacio', result(), ['x'])], 'm');
 
     expect(report).toContain('  turnos: ninguno');
     expect(report).toContain('  derivaciones: ninguna');
@@ -189,16 +178,16 @@ describe('formatReport', () => {
   });
 
   it('no agrega la sección de respuestas si todo pasó o si el caso se cayó sin respuesta', () => {
-    const allPassed = formatReport([{ nombre: 'paso', resultado: result(), motivos: [] }], 'm');
-    const crashed = formatReport([{ nombre: 'caido', resultado: null, motivos: ['Error: 500'] }], 'm');
+    const allPassed = formatReport([single('paso', result(), [])], 'm');
+    const crashed = formatReport([single('caido', null, ['Error: 500'])], 'm');
 
-    expect(allPassed).not.toContain('Respuestas de los casos que fallaron');
-    expect(crashed).not.toContain('Respuestas de los casos que fallaron');
+    expect(allPassed).not.toContain('Respuestas de los intentos que fallaron');
+    expect(crashed).not.toContain('Respuestas de los intentos que fallaron');
   });
 
   it('cuenta los aciertos', () => {
-    expect(formatReport(reports, 'm')).toContain('Aciertos: 1/2');
-    expect(formatReport(reports.slice(0, 1), 'm')).toContain('Aciertos: 1/1');
+    expect(formatReport(reports, 'm')).toContain('Casos aprobados: 1/2 (inestables: 0)');
+    expect(formatReport(reports.slice(0, 1), 'm')).toContain('Casos aprobados: 1/1 (inestables: 0)');
   });
 
   it('suma los tokens y estima el costo en dólares', () => {
@@ -212,14 +201,14 @@ describe('formatReport', () => {
 
   it('un caso que no llegó a correr (error) cuenta como fallo y muestra el motivo', () => {
     const report = formatReport(
-      [{ nombre: 'se_cayo', resultado: null, motivos: ['Error: la API no respondió'] }],
+      [single('se_cayo', null, ['Error: la API no respondió'])],
       'm',
     );
     const line = report.split('\n').find((l) => l.includes('se_cayo'));
 
     expect(line).toMatch(/✗/);
     expect(line).toContain('Error: la API no respondió');
-    expect(report).toContain('Aciertos: 0/1');
+    expect(report).toContain('Casos aprobados: 0/1 (inestables: 0)');
     expect(report).toContain('US$ 0,0000');
   });
 
@@ -228,5 +217,75 @@ describe('formatReport', () => {
 
     expect(report).toContain('claude-haiku-5-5');
     expect(report).toContain('06/10/2026');
+  });
+});
+
+describe('formatReport con varios intentos por caso (11.4)', () => {
+  const ok = { resultado: result(), motivos: [] };
+  const fail = (motivo: string, texto = 'Mal') => ({ resultado: result({ texto }), motivos: [motivo] });
+
+  const stable: CaseReport = { nombre: 'estable', critico: false, intentos: [ok, ok, ok] };
+  const unstable: CaseReport = {
+    nombre: 'inestable',
+    critico: false,
+    intentos: [ok, fail('No llamó a consultar_hora', 'No puedo confirmar'), ok],
+  };
+  const criticalOnce: CaseReport = { nombre: 'precio', critico: true, intentos: [ok, ok, fail('No menciona "18.000"')] };
+  const broken: CaseReport = {
+    nombre: 'roto',
+    critico: false,
+    intentos: [fail('No llamó a buscar_servicios'), fail('No llamó a buscar_servicios'), ok],
+  };
+  const report = formatReport([stable, unstable, criticalOnce, broken], 'm');
+  const line = (name: string) => report.split('\n').find((l) => l.startsWith(name));
+
+  it('cada caso muestra cuántos intentos acertó', () => {
+    expect(line('estable')).toContain('3/3');
+    expect(line('inestable')).toContain('2/3');
+    expect(line('roto')).toContain('1/3');
+  });
+
+  it('✓ si acertó siempre, ~ si pasó pero no siempre y ✗ si no pasó', () => {
+    expect(line('estable')).toMatch(/^estable\s+✓/);
+    expect(line('inestable')).toMatch(/^inestable\s+~/);
+    expect(line('roto')).toMatch(/^roto\s+✗/);
+  });
+
+  it('un caso crítico va marcado con * y no pasa con un solo intento fallido', () => {
+    expect(line('precio *')).toMatch(/^precio \*\s+✗\s+2\/3/);
+  });
+
+  it('el motivo repetido en varios intentos sale una vez, con cuántas veces', () => {
+    expect(line('roto')).toContain('No llamó a buscar_servicios (×2)');
+  });
+
+  it('muestra la respuesta de cada intento que falló, también de los casos inestables, con su número', () => {
+    expect(report).toContain('inestable (intento 2): «No puedo confirmar»');
+    expect(report).toContain('roto (intento 1): «Mal»');
+    expect(report).toContain('roto (intento 2): «Mal»');
+    expect(report).not.toContain('roto (intento 3)');
+  });
+
+  it('cuenta los casos aprobados, los inestables y los intentos acertados', () => {
+    expect(report).toContain('Casos aprobados: 2/4 (inestables: 1)');
+    expect(report).toContain('Intentos acertados: 8/12');
+  });
+
+  it('suma los tokens de todos los intentos y explica el criterio', () => {
+    // 12 intentos de 1.000 de entrada.
+    expect(report).toContain('12.000 de entrada');
+    expect(report).toMatch(/Criterio: un caso crítico \(\*\) pasa si acierta en todos sus intentos; el resto, con 2 de cada 3/);
+  });
+
+  it('la latencia es el promedio de los intentos que corrieron, y los tokens del caso son la suma', () => {
+    const mixed: CaseReport = {
+      nombre: 'mixto',
+      critico: false,
+      intentos: [{ resultado: result({ latenciaMs: 1_000 }), motivos: [] }, { resultado: result({ latenciaMs: 2_000 }), motivos: [] }],
+    };
+    const row = formatReport([mixed], 'm').split('\n').find((l) => l.startsWith('mixto'));
+
+    expect(row).toContain('1.500');
+    expect(row).toContain('400');
   });
 });

@@ -84,7 +84,9 @@ jobs:
             {
               echo '## Evaluaciones del asistente'
               echo '```'
-              tail -n 80 evals.log
+              # El reporte entero (con 3 intentos por caso no entra en las últimas líneas); si no está, el final del log.
+              report=$(sed -n '/Evaluaciones del agente (modelo/,/^Costo estimado/p' evals.log)
+              if [ -n "$report" ]; then echo "$report"; else tail -n 80 evals.log; fi
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
