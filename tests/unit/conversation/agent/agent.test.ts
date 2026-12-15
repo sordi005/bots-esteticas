@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
   FALLBACK_REPLY_TEXT,
+  INVALID_OUTPUT_NOTICE,
   MAX_TOOL_CALLS_PER_REPLY,
   PAYMENT_DETAILS_NOTICE,
   PENDING_WORK_NOTICE,
@@ -18,6 +19,7 @@ import {
   MODEL_HANDOFF_REASON_NAMES,
 } from '../../../../src/modules/conversation/handoff-reasons.js';
 import { createLogger } from '../../../../src/shared/logger.js';
+import { captureLogs } from '../../../support/log-capture.js';
 import {
   callTools,
   finalAnswer,
@@ -543,12 +545,14 @@ describe('runAgent: cuando el modelo no da una respuesta que se pueda usar', () 
   ];
 
   it.each(cases)('%s: contesta la frase fija y lo registra', async (_name, step, outcome) => {
-    const { run } = agent([step]);
+    // Una salida inválida tiene una corrección (8.5): acá vuelve a fallar.
+    const { run, requests } = agent([step, step]);
 
     const { message, run: record } = await run();
 
     expect(message).toEqual({ type: 'text', body: FALLBACK_REPLY_TEXT });
     expect(record.outcome).toBe(outcome);
+    expect(requests).toHaveLength(outcome === 'fallback_invalid_output' ? 2 : 1);
   });
 
   it('la frase fija es la que aprobó el equipo', () => {
@@ -571,6 +575,7 @@ describe('runAgent: cuando el modelo no da una respuesta que se pueda usar', () 
     const script: ScriptStep[] = [
       ...Array.from({ length: 8 }, () => callTools([{ name: 'buscar_servicios' }])),
       rawAnswer('texto suelto'),
+      rawAnswer('otro texto suelto'),
     ];
     const { run } = agent(script, [search.tool]);
 
@@ -578,6 +583,99 @@ describe('runAgent: cuando el modelo no da una respuesta que se pueda usar', () 
 
     expect(message).toEqual({ type: 'text', body: FALLBACK_REPLY_TEXT });
     expect(record.outcome).toBe('fallback_invalid_output');
+  });
+});
+
+describe('runAgent: una respuesta sin la forma pedida tiene una corrección (8.5)', () => {
+  // Las evaluaciones del 12/12/2026: `fuera_de_catalogo` y `reprogramar_elige_horario_despues_del_recordatorio`
+  // salieron directo a la frase fija con una sola llamada al modelo.
+  const BROKEN = rawAnswer('Hola, ¿cómo estás?');
+
+  it('el aviso es el que aprobó el equipo', () => {
+    expect(INVALID_OUTPUT_NOTICE).toBe(
+      'Tu respuesta no tiene la forma pedida y no se puede enviar. Volvé a contestar con el JSON de siempre: «texto» con el mensaje para la clienta (no vacío), «opciones» con los ids que devolvieron las herramientas (o una lista vacía) y «derivar» en null, salvo que tu texto le diga que una persona del equipo la va a atender: ahí, el motivo y un resumen real de lo que necesita. Si para contestar hace falta consultar algo, llamá antes a las herramientas.',
+    );
+  });
+
+  it('se lo marca con su propio turno y, en la segunda llamada, consulta y contesta', async () => {
+    const search = fakeTool('buscar_servicios');
+    const { run, requests } = agent(
+      [BROKEN, callTools([{ name: 'buscar_servicios' }]), finalAnswer('No tenemos masajes; hacemos uñas.')],
+      [search.tool],
+    );
+
+    const { message, run: record } = await run();
+
+    expect(requests[1]?.messages).toEqual([
+      ...HISTORY,
+      { role: 'assistant_turn', turn: BROKEN.assistantTurn },
+      { role: 'system_note', text: INVALID_OUTPUT_NOTICE },
+    ]);
+    expect(requests.every((request) => request.allowTools)).toBe(true);
+    expect(message).toEqual({ type: 'text', body: 'No tenemos masajes; hacemos uñas.' });
+    expect(record).toMatchObject({ outcome: 'replied', llmCalls: 3, toolCalls: ['buscar_servicios'] });
+  });
+
+  it('si vuelve a fallar, frase fija: la corrección es una sola', async () => {
+    const { run, requests } = agent([BROKEN, BROKEN]);
+
+    const { message, run: record } = await run();
+
+    expect(requests).toHaveLength(2);
+    expect(message).toEqual({ type: 'text', body: FALLBACK_REPLY_TEXT });
+    expect(record.outcome).toBe('fallback_invalid_output');
+  });
+
+  it('no le quita a la vuelta la otra corrección: después del formato, todavía se le marca el anuncio', async () => {
+    const announced = finalAnswer('Dejame consultarlo, así te respondo bien.');
+    const { run, requests } = agent([BROKEN, announced, finalAnswer('Aceptamos efectivo y transferencia.')]);
+
+    const { message } = await run();
+
+    expect(requests).toHaveLength(3);
+    expect(requests[2]?.messages.at(-1)).toEqual({ role: 'system_note', text: PENDING_WORK_NOTICE });
+    expect(message).toEqual({ type: 'text', body: 'Aceptamos efectivo y transferencia.' });
+  });
+
+  it('con un horario elegido, después del formato todavía se le marca que no lo movió', async () => {
+    const MOVE = 'reprogramar:00000000-0000-4000-8000-00000000000c:2026-10-20T13:30:00.000Z';
+    const move = changeTool('reprogramar_turno', { reprogramado: true }, true);
+    const { run, requests } = agent(
+      [
+        BROKEN,
+        finalAnswer('Elegiste el martes 20/10 a las 10:30.'),
+        callTools([{ name: 'reprogramar_turno', input: { horario_id: MOVE } }]),
+        finalAnswer('Listo, tu turno quedó para el martes 20/10 a las 10:30.'),
+      ],
+      [move.tool],
+      { chosenSlot: { tool: 'reprogramar_turno', slotId: MOVE } },
+    );
+
+    const { run: record } = await run();
+
+    expect(requests[2]?.messages.at(-1)).toEqual({
+      role: 'system_note',
+      text: chosenSlotNotice({ tool: 'reprogramar_turno', slotId: MOVE }),
+    });
+    expect(record).toMatchObject({ outcome: 'replied', toolCalls: ['reprogramar_turno'] });
+  });
+
+  it('al log va por qué, sin el texto: si no era JSON o qué campos fallaron', async () => {
+    const logs = captureLogs();
+    const noText = rawAnswer(JSON.stringify({ texto: '   ', opciones: [], derivar: null }));
+    const { llm } = scriptedLlm([BROKEN, noText]);
+
+    await runAgent(
+      { llm, tools: [], logger: logs.logger },
+      { system: 'SISTEMA', turnContext: 'CONTEXTO', history: HISTORY, toolContext },
+    );
+
+    const invalid = logs.entries().filter((entry) => entry.msg === 'La respuesta del modelo no tiene la forma pedida');
+    expect(invalid).toEqual([
+      expect.objectContaining({ invalidOutput: 'not_json', fields: [], stopReason: 'end' }),
+      expect.objectContaining({ invalidOutput: 'schema', fields: ['texto'], stopReason: 'end' }),
+    ]);
+    expect(JSON.stringify(logs.entries())).not.toContain('cómo estás');
   });
 });
 
@@ -656,14 +754,16 @@ describe('runAgent: derivar va en la respuesta (6.4, decisión 27)', () => {
     it.each(['placeholder', 'x', 'Ignorar', 'Reclamo atención', 'esto es una prueba', '   ', ''])(
       'el resumen «%s» no sirve: frase fija, fallo de formato y ninguna derivación',
       async (resumen) => {
-        const { run, requests } = agent([handoffAnswer('Te paso con una persona.', { motivo: 'queja', resumen })]);
+        const filler = handoffAnswer('Te paso con una persona.', { motivo: 'queja', resumen });
+        const { run, requests } = agent([filler, filler]);
 
         const { message, handoff, run: record } = await run();
 
         expect(message).toEqual({ type: 'text', body: FALLBACK_REPLY_TEXT });
         expect(handoff).toBeNull();
         expect(record.outcome).toBe('fallback_invalid_output');
-        expect(requests).toHaveLength(1);
+        // Una corrección de formato (8.5) y vuelve a fallar.
+        expect(requests).toHaveLength(2);
       },
     );
 
@@ -708,7 +808,7 @@ describe('runAgent: derivar va en la respuesta (6.4, decisión 27)', () => {
     ];
 
     it.each(invalid)('%s: frase fija y sin derivación', async (_name, body) => {
-      const { run } = agent([rawAnswer(JSON.stringify(body))]);
+      const { run } = agent([rawAnswer(JSON.stringify(body)), rawAnswer(JSON.stringify(body))]);
 
       const { message, handoff, run: record } = await run();
 
@@ -895,11 +995,14 @@ describe('runAgent: el modelo anuncia una búsqueda y no la hace (6.4)', () => {
     ];
 
     it.each(cases)('%s', async (_name, step, outcome) => {
-      const { run, requests } = agent([step]);
+      const { run, requests } = agent([step, step]);
 
       const { message, run: record } = await run();
 
-      expect(requests).toHaveLength(1);
+      // Una salida inválida solo recibe la corrección de formato (8.5), nunca este aviso.
+      const invalid = outcome === 'fallback_invalid_output';
+      expect(requests).toHaveLength(invalid ? 2 : 1);
+      if (invalid) expect(requests[1]?.messages.at(-1)).toEqual({ role: 'system_note', text: INVALID_OUTPUT_NOTICE });
       expect(message).toEqual({ type: 'text', body: FALLBACK_REPLY_TEXT });
       expect(record.outcome).toBe(outcome);
     });
@@ -1327,11 +1430,14 @@ describe('runAgent: el asistente nunca confirma un cambio que no pasó (6.4)', (
     ];
 
     it.each(cases)('%s', async (_name, step, outcome) => {
-      const { run, requests } = agent([step]);
+      const { run, requests } = agent([step, step]);
 
       const { message, run: record } = await run();
 
-      expect(requests).toHaveLength(1);
+      // Una salida inválida solo recibe la corrección de formato (8.5), nunca este aviso.
+      const invalid = outcome === 'fallback_invalid_output';
+      expect(requests).toHaveLength(invalid ? 2 : 1);
+      if (invalid) expect(requests[1]?.messages.at(-1)).toEqual({ role: 'system_note', text: INVALID_OUTPUT_NOTICE });
       expect(message).toEqual({ type: 'text', body: FALLBACK_REPLY_TEXT });
       expect(record.outcome).toBe(outcome);
     });

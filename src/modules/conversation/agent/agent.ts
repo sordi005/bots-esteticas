@@ -55,6 +55,14 @@ export const PENDING_WORK_NOTICE =
   'En tu respuesta anunciaste que ibas a buscar o consultar algo, pero no llamaste a ninguna herramienta, y la respuesta se envía tal cual: la clienta no recibiría nada más. Llamá ahora a las herramientas que hagan falta y contestá con el resultado. Si no hace falta consultar nada, contestá sin anunciar una búsqueda.';
 
 /**
+ * Lo que se le dice al modelo cuando su respuesta no tiene la forma pedida (8.5): no es JSON, el texto está vacío o
+ * la derivación está mal armada o trae un resumen de relleno. Se le hace notar una sola vez, con el turno que acaba
+ * de dar. Las evaluaciones del 12/12/2026 mostraron que una respuesta así salía directo a la frase fija.
+ */
+export const INVALID_OUTPUT_NOTICE =
+  'Tu respuesta no tiene la forma pedida y no se puede enviar. Volvé a contestar con el JSON de siempre: «texto» con el mensaje para la clienta (no vacío), «opciones» con los ids que devolvieron las herramientas (o una lista vacía) y «derivar» en null, salvo que tu texto le diga que una persona del equipo la va a atender: ahí, el motivo y un resumen real de lo que necesita. Si para contestar hace falta consultar algo, llamá antes a las herramientas.';
+
+/**
  * Lo que se le dice al modelo cuando su respuesta afirma que un turno quedó reservado, cancelado o reprogramado y
  * en la vuelta ninguna herramienta lo hizo (6.4). Se le hace notar una sola vez, con el turno que acaba de dar.
  */
@@ -301,16 +309,27 @@ function buildFreeFormMessage(texto: string, options: OfferableOption[]): FreeFo
   return freeFormMessageSchema.safeParse(candidate).success ? candidate : textOnly;
 }
 
-/** Interpreta la salida final del modelo: null si no tiene la forma pedida. */
-function parseFinalAnswer(text: string): FinalAnswer | null {
+/**
+ * Interpreta la salida final del modelo. Si no tiene la forma pedida, dice por qué sin nada del contenido: si no era
+ * JSON o qué campos fallaron, para el log.
+ */
+function parseFinalAnswer(text: string): { answer: FinalAnswer; problem: null } | { answer: null; problem: InvalidOutput } {
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch {
-    return null;
+    return { answer: null, problem: { kind: 'not_json', fields: [] } };
   }
   const parsed = finalAnswerSchema.safeParse(json);
-  return parsed.success ? parsed.data : null;
+  if (parsed.success) return { answer: parsed.data, problem: null };
+  const fields = [...new Set(parsed.error.issues.map((issue) => issue.path.join('.') || '(raíz)'))];
+  return { answer: null, problem: { kind: 'schema', fields } };
+}
+
+/** Por qué una salida no tiene la forma pedida. Solo nombres de campos: nunca el texto, que es de la conversación. */
+interface InvalidOutput {
+  kind: 'not_json' | 'schema';
+  fields: string[];
 }
 
 /** La herramienta que la elección de esta vuelta obliga a llamar, con lo que se le dice al modelo si no la llama. */
@@ -350,6 +369,9 @@ export async function runAgent(deps: AgentDependencies, input: AgentInput): Prom
   const requiredMentions = new Set<string>();
   // Solo se le hace notar UNA vez, por lo que sea: un anuncio de búsqueda sin hacerla o un cambio que no pasó.
   let corrected = false;
+  // La forma de la respuesta se corrige aparte, también una sola vez: arreglar el formato no le quita a la vuelta la
+  // corrección de lo que dice (evaluación `reprogramar_elige_horario_despues_del_recordatorio`, 12/12/2026).
+  let correctedFormat = false;
   let answer: FinalAnswer | null;
   let response: LlmResponse;
 
@@ -371,8 +393,26 @@ export async function runAgent(deps: AgentDependencies, input: AgentInput): Prom
 
     // Una respuesta cortada o rechazada puede traer herramientas a medias: no se ejecutan.
     if (!allowTools || response.stopReason !== 'tool_calls' || response.toolCalls.length === 0) {
-      answer =
-        response.stopReason === 'refusal' || response.stopReason === 'max_tokens' ? null : parseFinalAnswer(response.text);
+      const cutOrRefused = response.stopReason === 'refusal' || response.stopReason === 'max_tokens';
+      const parsed = cutOrRefused ? null : parseFinalAnswer(response.text);
+      answer = parsed?.answer ?? null;
+      // No tiene la forma pedida (8.5): una vez se lo hace notar, antes que los otros controles, que necesitan una
+      // respuesta que se pueda leer. Va al log por qué, sin el texto. Una respuesta cortada o rechazada no se
+      // corrige; tampoco un turno que quedó con herramientas pedidas: la API exige sus resultados.
+      if (parsed?.problem) {
+        logger.info(
+          { stopReason: response.stopReason, invalidOutput: parsed.problem.kind, fields: parsed.problem.fields },
+          'La respuesta del modelo no tiene la forma pedida',
+        );
+        if (response.toolCalls.length === 0 && !correctedFormat) {
+          correctedFormat = true;
+          messages.push(
+            { role: 'assistant_turn', turn: response.assistantTurn },
+            { role: 'system_note', text: INVALID_OUTPUT_NOTICE },
+          );
+          continue;
+        }
+      }
       // Eligió un horario libre y en la vuelta no se llamó a la herramienta que lo reserva o lo mueve (6.4): una vez
       // se lo hace notar. Si deriva, no: la persona del equipo sigue desde ahí.
       // Va antes que los otros controles: si además anuncia una búsqueda o afirma el cambio sin hacerlo, lo que tiene
