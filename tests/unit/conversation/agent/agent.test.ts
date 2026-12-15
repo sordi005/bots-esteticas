@@ -7,6 +7,7 @@ import {
   MAX_TOOL_CALLS_PER_REPLY,
   PAYMENT_DETAILS_NOTICE,
   PENDING_WORK_NOTICE,
+  TIME_QUESTION_NOTICE,
   UNCONFIRMED_CHANGE_NOTICE,
   chosenSlotNotice,
   runAgent,
@@ -1685,5 +1686,90 @@ describe('runAgent: con una herramienta obligatoria pendiente, su aviso va prime
     await run();
 
     expect(requests[1]?.messages.at(-1)).toEqual({ role: 'system_note', text: UNCONFIRMED_CHANGE_NOTICE });
+  });
+});
+
+describe('runAgent: la clienta nombra una hora puntual y la respuesta no la consulta (6.4, decisión 29)', () => {
+  // Las evaluaciones del 12/12/2026: `hora_puntual_libre` contestó «No puedo confirmar el horario de las 17:30» y,
+  // con el prompt reforzado, «Si querés, la verifico puntualmente», las dos sin llamar a ninguna herramienta.
+  const WITHOUT_CHECK = finalAnswer('Si querés, la verifico puntualmente: decime si te sirve el viernes a las 17:30.');
+  const SLOT_1730: OfferableOption = { id: 'horario:mica:2026-10-09T20:30:00.000Z', title: 'vie 9/10 17:30' };
+
+  it('el aviso es el que aprobó el equipo', () => {
+    expect(TIME_QUESTION_NOTICE).toBe(
+      'La clienta nombró una hora puntual y tu respuesta no consultó ningún horario: no sabés si está libre, y la respuesta se envía tal cual. Si pregunta por esa hora para un turno nuevo, llamá ahora a consultar_hora (si no tenés el servicio_id de una herramienta de esta respuesta, buscalo antes con buscar_servicios). Si es para mover un turno que ya tiene, llamá a consultar_hora_para_reprogramar con el turno_id (lo da listar_turnos_de_la_clienta; no hace falta el servicio). Contestá con lo que devuelva. Si la hora no es una pregunta por un horario libre (por ejemplo, es la de un turno que ya tiene), contestá sin consultar.',
+    );
+  });
+
+  it('se lo marca con su propio turno (antes que el anuncio) y, en la segunda llamada, consulta y ofrece la hora', async () => {
+    const search = fakeTool('buscar_servicios', [SEMI]);
+    const checkTime = fakeTool('consultar_hora', [SLOT_1730]);
+    const { run, requests } = agent(
+      [
+        WITHOUT_CHECK,
+        callTools([{ name: 'buscar_servicios' }]),
+        callTools([{ name: 'consultar_hora' }]),
+        finalAnswer('Sí, a las 17:30 está libre con Mica. ¿Te lo reservo?', [SLOT_1730.id]),
+      ],
+      [search.tool, checkTime.tool],
+      { asksAboutTime: true },
+    );
+
+    const { message, run: record } = await run();
+
+    expect(requests[1]?.messages).toEqual([
+      ...HISTORY,
+      { role: 'assistant_turn', turn: WITHOUT_CHECK.assistantTurn },
+      { role: 'system_note', text: TIME_QUESTION_NOTICE },
+    ]);
+    expect(message).toMatchObject({ type: 'buttons', body: 'Sí, a las 17:30 está libre con Mica. ¿Te lo reservo?' });
+    expect(record).toMatchObject({ outcome: 'replied', llmCalls: 4, toolCalls: ['buscar_servicios', 'consultar_hora'] });
+  });
+
+  it.each(['consultar_hora', 'consultar_hora_para_reprogramar', 'consultar_disponibilidad', 'consultar_horarios_para_reprogramar'])(
+    'si consultó con %s, no hay nada que corregir',
+    async (name) => {
+      const tool = fakeTool(name);
+      const { run, requests } = agent(
+        [callTools([{ name }]), finalAnswer('A las 17:30 no tengo; te ofrezco las 18:00.')],
+        [tool.tool],
+        { asksAboutTime: true },
+      );
+
+      await run();
+
+      expect(requests).toHaveLength(2);
+    },
+  );
+
+  it('si la clienta no nombró una hora, no se corrige', async () => {
+    const { run, requests } = agent([finalAnswer('El semi sale $18.000.')]);
+
+    await run();
+
+    expect(requests).toHaveLength(1);
+  });
+
+  it('si deriva, no se corrige: la persona del equipo sigue desde ahí', async () => {
+    const { run, requests } = agent(
+      [handoffAnswer('Una persona del equipo te responde por acá.', { motivo: 'pedido_de_la_clienta', resumen: 'Quiere hablar con una persona' })],
+      [],
+      { asksAboutTime: true },
+    );
+
+    const { handoff } = await run();
+
+    expect(requests).toHaveLength(1);
+    expect(handoff).not.toBeNull();
+  });
+
+  it('si vuelve a contestar sin consultar, se envía la segunda: la corrección es una sola', async () => {
+    const second = finalAnswer('Las 17:30 es el horario de tu turno del viernes.');
+    const { run, requests } = agent([WITHOUT_CHECK, second], [], { asksAboutTime: true });
+
+    const { message } = await run();
+
+    expect(requests).toHaveLength(2);
+    expect(message).toEqual({ type: 'text', body: 'Las 17:30 es el horario de tu turno del viernes.' });
   });
 });

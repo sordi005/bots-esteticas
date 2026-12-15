@@ -63,6 +63,22 @@ export const INVALID_OUTPUT_NOTICE =
   'Tu respuesta no tiene la forma pedida y no se puede enviar. Volvé a contestar con el JSON de siempre: «texto» con el mensaje para la clienta (no vacío), «opciones» con los ids que devolvieron las herramientas (o una lista vacía) y «derivar» en null, salvo que tu texto le diga que una persona del equipo la va a atender: ahí, el motivo y un resumen real de lo que necesita. Si para contestar hace falta consultar algo, llamá antes a las herramientas.';
 
 /**
+ * Lo que se le dice al modelo cuando la clienta nombró una hora puntual y la respuesta no consultó ningún horario
+ * (6.4, decisión 29). Se le hace notar una sola vez, con el turno que acaba de dar. Las evaluaciones del 12/12/2026
+ * mostraron que contestaba «no puedo confirmar las 17:30» o «si querés, la verifico» sin consultar.
+ */
+export const TIME_QUESTION_NOTICE =
+  'La clienta nombró una hora puntual y tu respuesta no consultó ningún horario: no sabés si está libre, y la respuesta se envía tal cual. Si pregunta por esa hora para un turno nuevo, llamá ahora a consultar_hora (si no tenés el servicio_id de una herramienta de esta respuesta, buscalo antes con buscar_servicios). Si es para mover un turno que ya tiene, llamá a consultar_hora_para_reprogramar con el turno_id (lo da listar_turnos_de_la_clienta; no hace falta el servicio). Contestá con lo que devuelva. Si la hora no es una pregunta por un horario libre (por ejemplo, es la de un turno que ya tiene), contestá sin consultar.';
+
+/** Las herramientas que dicen si un horario está libre: con cualquiera de ellas, la hora ya se consultó. */
+const SCHEDULE_TOOLS: ReadonlySet<string> = new Set([
+  'consultar_hora',
+  'consultar_hora_para_reprogramar',
+  'consultar_disponibilidad',
+  'consultar_horarios_para_reprogramar',
+]);
+
+/**
  * Lo que se le dice al modelo cuando su respuesta afirma que un turno quedó reservado, cancelado o reprogramado y
  * en la vuelta ninguna herramienta lo hizo (6.4). Se le hace notar una sola vez, con el turno que acaba de dar.
  */
@@ -205,6 +221,8 @@ export interface AgentInput {
   toolContext: ToolContext;
   /** El horario libre que la clienta eligió en esta vuelta, si hay uno para reservar o mover ya. */
   chosenSlot?: ChosenSlot;
+  /** Algún mensaje de texto de esta vuelta nombra una hora puntual (`time-question.ts`). */
+  asksAboutTime?: boolean;
 }
 
 /** La derivación que pidió la respuesta del modelo, con el motivo ya traducido al de la base (4.8). */
@@ -425,6 +443,22 @@ export async function runAgent(deps: AgentDependencies, input: AgentInput): Prom
         messages.push(
           { role: 'assistant_turn', turn: response.assistantTurn },
           { role: 'system_note', text: required.notice },
+        );
+        continue;
+      }
+      // Nombró una hora puntual y en la vuelta no se consultó ningún horario (6.4, decisión 29): una vez se lo hace
+      // notar. Va antes que el anuncio: «si querés, la verifico» es esto, y la nota le dice qué herramienta llamar.
+      // Si deriva, no: la persona del equipo sigue desde ahí.
+      const skipsTimeCheck =
+        answer !== null &&
+        input.asksAboutTime === true &&
+        answer.derivar === null &&
+        !executedTools.some((tool) => SCHEDULE_TOOLS.has(tool));
+      if (skipsTimeCheck && response.toolCalls.length === 0 && !corrected) {
+        corrected = true;
+        messages.push(
+          { role: 'assistant_turn', turn: response.assistantTurn },
+          { role: 'system_note', text: TIME_QUESTION_NOTICE },
         );
         continue;
       }

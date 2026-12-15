@@ -293,7 +293,9 @@ describe('las horas puntuales de las evaluaciones (decisión 29) con un modelo f
 
   it('hora_puntual_libre: si el modelo dice que se ocupó sin consultar, el caso no pasa', async () => {
     const evalCase = byName('hora_puntual_libre');
-    const evaluated = await run(evalCase, [finalAnswer('A las 17:30 ya no hay lugar: se ocupó.')]).result;
+    // Dos veces: la primera tiene su corrección por la hora puntual (6.4, decisión 29).
+    const busy = finalAnswer('A las 17:30 ya no hay lugar: se ocupó.');
+    const evaluated = await run(evalCase, [busy, busy]).result;
 
     const evaluation = evaluateCase(evalCase, evaluated);
 

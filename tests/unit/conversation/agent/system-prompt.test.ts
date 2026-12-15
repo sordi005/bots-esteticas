@@ -488,3 +488,34 @@ describe('buildSystemPrompt: el campo «derivar» de la respuesta (6.4, decisió
     expect(buildSystemPrompt({ ...example })).toBe(prompt);
   });
 });
+
+// Las tres fallas que quedaron en las evaluaciones del 12/12/2026 (PR #25): el modelo podía hacerlo y no lo hizo.
+describe('buildSystemPrompt: lo que pidieron las evaluaciones del 12/12/2026', () => {
+  const prompt = buildSystemPrompt(example);
+
+  it('sin servicio, busca el catálogo en la misma respuesta en vez de preguntar cuál (turno_sin_servicio)', () => {
+    expect(prompt).toMatch(/no le preguntes cuál ni le ofrezcas mostrarle el catálogo/);
+    expect(prompt).toMatch(/buscalo sin texto con buscar_servicios y ofrecéselo en esta misma respuesta/);
+  });
+
+  it('para una hora puntual busca antes el servicio_id, y nunca dice que no puede confirmarla sin consultar (hora_puntual_libre)', () => {
+    expect(prompt).toMatch(/Para un turno nuevo, consultar_hora necesita el servicio_id y el historial no trae ids/);
+    // Evaluación del PR #26: sin esta aclaración, para mover un turno le preguntaba a la clienta qué servicio era.
+    expect(prompt).toMatch(/consultar_hora_para_reprogramar no necesita el servicio[^.]*no se lo preguntes a la clienta/);
+    expect(prompt).toMatch(/buscalo antes con buscar_servicios/);
+    expect(prompt).toMatch(/Nunca contestes que no podés confirmar una hora sin haberla consultado/);
+  });
+
+  it('con Mercado Pago no habla de comprobantes, ni para decir que no hace falta (sena_mercadopago_ya_pague)', () => {
+    const mercadoPago = buildSystemPrompt({ ...example, depositMethod: 'mercadopago' });
+    expect(mercadoPago).toMatch(/no le pidas uno ni lo nombres/);
+    expect(mercadoPago).toMatch(/ni le hables de comprobantes \(ni para decirle que no hace falta\)/);
+  });
+
+  it('no le dicta frases que el control de cambios no confirmados rechaza (sena_mercadopago_ya_pague, 14/12/2026)', () => {
+    // «el sistema le avisa por acá que el turno quedó confirmado» afirmaba un cambio: se corregía y terminaba en la frase fija.
+    for (const depositMethod of ['transfer', 'mercadopago'] as const) {
+      expect(buildSystemPrompt({ ...example, depositMethod })).not.toMatch(/le avisa por acá que el turno quedó confirmado/);
+    }
+  });
+});
