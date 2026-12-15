@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  caseVerdict,
   evaluateCase,
   normalizeText,
+  parseEvalRepeats,
   type EvalCase,
   type EvalResult,
 } from '../../evals/evaluate.js';
@@ -300,5 +302,44 @@ describe('evaluateCase: varias condiciones y el outcome', () => {
 
   it('la respuesta del código a un botón del recordatorio es una respuesta, no un fallo (H10, decisión 38)', () => {
     expect(evaluateCase(caso({ sinHerramientas: true }), result({ outcome: 'reminder_button' })).ok).toBe(true);
+  });
+});
+
+describe('caseVerdict: si un caso pasa mirando todos sus intentos (11.4)', () => {
+  it.each([
+    [3, 3, false, { ok: true, inestable: false }],
+    [2, 3, false, { ok: true, inestable: true }],
+    [1, 3, false, { ok: false, inestable: false }],
+    [0, 3, false, { ok: false, inestable: false }],
+    [3, 3, true, { ok: true, inestable: false }],
+    [2, 3, true, { ok: false, inestable: false }],
+    [1, 1, false, { ok: true, inestable: false }],
+    [0, 1, false, { ok: false, inestable: false }],
+    [4, 6, false, { ok: true, inestable: true }],
+    [3, 5, false, { ok: false, inestable: false }],
+  ])('%i de %i (crítico: %s)', (aciertos, intentos, critico, esperado) => {
+    expect(caseVerdict(aciertos, intentos, critico)).toEqual(esperado);
+  });
+
+  it('sin intentos, o con más aciertos que intentos, es un error del corredor', () => {
+    expect(() => caseVerdict(0, 0, false)).toThrow();
+    expect(() => caseVerdict(4, 3, false)).toThrow();
+    expect(() => caseVerdict(-1, 3, false)).toThrow();
+  });
+});
+
+describe('parseEvalRepeats: cuántas veces corre cada caso', () => {
+  it('sin EVAL_REPEATS, tres', () => {
+    expect(parseEvalRepeats(undefined)).toBe(3);
+    expect(parseEvalRepeats('')).toBe(3);
+  });
+
+  it('un entero de 1 a 10', () => {
+    expect(parseEvalRepeats('1')).toBe(1);
+    expect(parseEvalRepeats('10')).toBe(10);
+  });
+
+  it.each(['0', '11', '2.5', 'tres', '-1'])('«%s» es un error: mejor frenar que gastar de más o medir de menos', (value) => {
+    expect(() => parseEvalRepeats(value)).toThrow(/EVAL_REPEATS/);
   });
 });

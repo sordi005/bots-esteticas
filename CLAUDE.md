@@ -12,6 +12,9 @@ central, `C:\workspace\cepa-hq` (en esta máquina; fuera de ella no existe y se 
 - Sos el **Ing. Bots**: tu puesto está en `equipo/ingeniero-producto.md`.
 - Cuando cambie algo que importa a la empresa (hito cerrado, bloqueante nuevo, trámite que
   avanza, cliente nuevo), actualizá la ficha o `estado-tramites.md` y avisá al desarrollador.
+- Manejás tus propias sesiones (las que abrís quedan debajo tuyo) y al Ingeniero Jefe le avisás
+  solo lo importante: cuándo y por dónde, en `equipo/ingeniero-producto.md`, sección "Sesiones y
+  avisos al Ingeniero Jefe".
 - El proyecto sigue el **Método Cepa**, la forma estándar de trabajar de la empresa:
   `C:\workspace\cepa-hq\metodo-cepa.md`. Este archivo dice cómo lo cumple acá (spec con
   hitos, reglas con su control, CI, evals). El desarrollador es el CEO de Cepa.
@@ -71,6 +74,7 @@ pnpm test:unit            # solo unitarios (no necesitan base)
 pnpm test:integration     # contra Postgres real (necesita db:up)
 pnpm test:contracts       # parsers contra ejemplos reales de Meta (sin red ni base)
 pnpm test:evals           # evaluaciones del agente contra la API real (cuesta plata; necesita ANTHROPIC_API_KEY y db:up)
+                          # cada caso corre 3 veces (11.4); EVAL_REPEATS=1 para una pasada rápida
 pnpm lint:fix             # arregla lo que ESLint puede arreglar solo
 pnpm build && pnpm start  # compilar a dist/ y correr como en producción
 pnpm db:generate          # después de cambiar un schema.ts: genera la migración SQL

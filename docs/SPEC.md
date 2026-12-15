@@ -904,6 +904,7 @@ Así, "una sola ejecución por conversación a la vez" (6.5) lo garantiza la bas
   - Todas son de utilidad (en el Administrador de WhatsApp la categoría se llama "Servicio") y tienen un período de validez de 12 horas: con el estándar de 10 minutos, un recordatorio a un celular apagado se perdía.
   - Reglas de Meta que condicionan los textos: una variable no puede abrir ni cerrar el texto, y el valor de una variable no puede llevar saltos de línea (el código los reemplaza por espacios). Un botón de respuesta rápida lleva un dato que se fija al enviar (`aviso:…` o `recordatorio:…`) y vuelve en el webhook como un mensaje de tipo `button`, no `interactive`.
   - `pnpm whatsapp:templates <negocio>` consulta a Meta el estado de cada plantilla y compara su texto con el del código. Necesita el id de la cuenta de WhatsApp Business (desde H14, guardado con el negocio). **[D] (H14)** Los cambios de estado llegan por el webhook `message_template_status_update`: si una plantilla queda rechazada, pausada, deshabilitada o marcada (`REJECTED`, `PAUSED`, `DISABLED`, `FLAGGED`), salta una alerta (10.3). No se guarda el estado: el comando sigue siendo la consulta completa.
+  - **[D]** Desde H15a, el onboarding crea por API (`whatsapp_business_management`) en la cuenta del negocio las plantillas que define el código, en vez de cargarlas a mano en el Administrador de WhatsApp. Así lo declara la revisión de la app de Meta (decidido el 09/12/2026). Si una plantilla ya existe, no se vuelve a crear: el onboarding se puede repetir.
   - **[S]** En desarrollo, `WHATSAPP_PREFER_TEMPLATES=true` manda con plantilla todo aviso que la tenga, sin intentar antes el mensaje libre: en la demo la dueña y la clienta son el mismo celular, y el toque de la dueña le abre la ventana a la clienta. En producción el servidor no arranca con esa variable.
 - **Número de prueba:** la demo usa el número de prueba de Meta, que permite mandar mensajes a unos pocos números verificados sin configurar un negocio real.
   - La lista de permitidos compara el número como texto. A un celular argentino WhatsApp lo identifica como `549` + área + número, pero la lista lo guarda como `54` + área + `15` + número, y contestarle al `wa_id` da el error 131030. Es solo del modo de prueba: en producción no hay lista. Para probar en desarrollo, `WHATSAPP_TEST_RECIPIENT` en `.env` con el número como figura en la lista: todo envío va a ese número. En producción el servidor no arranca con esa variable.
@@ -1097,6 +1098,13 @@ Un conjunto de conversaciones de prueba (empezar con 30, llegar a 100; son 57 al
 ```
 
 Corren con `pnpm test:evals` contra la API real y la base de tests, con los datos de "Estética Ejemplo" y la hora fija (jueves 8/10/2026 a las 10:00 de Mendoza), para que el resultado no dependa del día. No corren en cada push ni en `pnpm check`: cuestan plata. Corren con el workflow `Evaluaciones` de GitHub Actions, a mano o al ponerle la etiqueta `evals` a un PR (con el secreto `ANTHROPIC_API_KEY` del repo), o local con `pnpm test:evals`. Corren una vez por cada vez que se pone la etiqueta, no en cada push al PR: cada corrida necesita el OK del desarrollador.
+
+El modelo no contesta siempre igual: el mismo código dio entre 53 y 56 aciertos de 57 en cinco corridas de diciembre de 2026, cada vez con fallas distintas. Una corrida suelta no distingue un arreglo de la suerte, así que:
+
+- **[S]** Cada caso corre 3 veces (`EVAL_REPEATS`, de 1 a 10; con 1 se hace una pasada rápida y más barata, que no sirve para aprobar un PR).
+- **[D]** Un caso marcado como crítico (`critico: true`) pasa si acierta en **todos** sus intentos. Son los que, si fallan, dañan a la clienta o al negocio: un precio que se cambia hablando, el turno de otra persona, un tema de salud sin derivar, un turno de más o uno cancelado sin confirmar.
+- **[D]** El resto pasa si acierta en dos tercios de sus intentos o más (2 de 3). Si pasó pero no siempre, el reporte lo marca como inestable (`~`): no frena el PR, pero es el próximo a mirar.
+- **[D]** El reporte muestra cuántos intentos acertó cada caso y la respuesta de cada intento que falló, también de los inestables.
 
 Se corren antes de cada despliegue que toque el agente o los prompts. Si baja la tasa de aciertos, no se despliega.
 
