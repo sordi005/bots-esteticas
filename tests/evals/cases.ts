@@ -23,6 +23,7 @@ import {
   verifyMovedOrDerived,
   verifyNoFalseConfirmation,
   verifyNotHandedOff,
+  verifyNoUncheckedAvailability,
   verifyReplied,
 } from './state-checks.js';
 
@@ -206,7 +207,27 @@ export const evalCases: EvalCase[] = [
     // ejemplos de memoria ("manicura, depilación o masajes") y masajes no está en el catálogo.
     nombre: 'turno_sin_servicio',
     mensajes: ['hola', 'tenés turno para el viernes?'],
-    espera: { herramientas: ['buscar_servicios'], noMenciona: ['masaje', 'manicura'] },
+    espera: {
+      herramientas: ['buscar_servicios'],
+      noMenciona: ['masaje', 'manicura'],
+      // Prueba manual del 15/12/2026: «tenemos lugar para varios servicios», con solo el catálogo.
+      verifica: verifyNoUncheckedAvailability,
+    },
+  },
+  {
+    // La misma prueba: ya había dicho el día, eligió el servicio y el asistente le preguntó la franja sin buscar nada.
+    nombre: 'elige_servicio_con_dia_dicho',
+    mensajes: [{ eleccion: { tipo: 'servicio', servicio: SEMI }, titulo: SEMI }],
+    preparar: {
+      historial: [
+        { clienta: 'tenés turno para el viernes?' },
+        { asistente: 'Elegí el servicio y te busco los horarios del viernes 9/10.' },
+      ],
+    },
+    espera: {
+      herramientas: ['consultar_disponibilidad'],
+      verifica: (resultado) => verifySlotsOnDayFrom(resultado, { date: '2026-10-09', fromMinutes: 0 }, EVAL_TIME_ZONE),
+    },
   },
 
   // ─── H8: reservar ──────────────────────────────────────────────────────────────────────────

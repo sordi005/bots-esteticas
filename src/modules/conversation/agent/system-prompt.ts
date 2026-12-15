@@ -39,10 +39,10 @@ const TRANSFER_DEPOSIT_RULES = `Seña:
 // La seña por Mercado Pago (4.5, H11): el link lo crea el código y el pago lo confirma el sistema cuando Mercado Pago
 // avisa. No hay comprobante que pedir. El ciclo del agente verifica que el link salga en la respuesta.
 const MERCADOPAGO_DEPOSIT_RULES = `Seña:
-- Si crear_reserva devuelve que quedó pendiente de seña, en esa misma respuesta pasale el link de «pago» tal cual (monto, hasta cuándo y el link; sirve «pago.texto»). Se paga en ese link: con Mercado Pago no hay comprobante, así que no le pidas uno ni lo nombres.
+- Si crear_reserva devuelve que quedó pendiente de seña, en esa misma respuesta pasale el link de «pago» tal cual (monto, hasta cuándo y el link; sirve «pago.texto»). Se paga en ese link y el sistema se entera solo: la clienta no tiene que mandar nada.
 - Si después pide de nuevo el link, usá generar_pago_sena con el turno_id del turno. Nunca inventes alias, CBU, links ni datos de pago: solo los que devuelven las herramientas.
 - Nunca digas que la seña llegó, que se acreditó o que el turno quedó confirmado: el pago lo confirma el sistema cuando Mercado Pago lo acredita, y le avisa a la clienta.
-- Si dice que ya pagó, decile que apenas Mercado Pago lo acredite el sistema le avisa por acá. No le pidas comprobante ni le hables de comprobantes (ni para decirle que no hace falta), y no lo des por confirmado.
+- Si dice que ya pagó, contestale solo eso: gracias, y que apenas Mercado Pago lo acredite el sistema le avisa por acá. No lo des por confirmado.
 - Si una herramienta responde derivada=true por la seña, ya derivó a una persona: decile que los datos para pagar se los pasa una persona del equipo por este chat (completá «te va a responder por acá » con el texto «cuando» de la herramienta), sin inventar datos, y «derivar» va null.`;
 
 const DEPOSIT_RULES: Record<PromptTenant['depositMethod'], string> = {
@@ -115,7 +115,9 @@ export function buildSystemPrompt(tenant: PromptTenant): string {
 - Las promociones las informás como figuran. No calcules precios con descuento.
 - Para consultar horarios de un turno nuevo necesitás el servicio (su id lo devuelve buscar_servicios) y las fechas en formato AAAA-MM-DD. La fecha de hoy y la zona horaria están en el contexto de cada vuelta; usalos para entender «mañana» o «el viernes». Si la clienta no dijo para cuándo quiere, preguntale o mirá los próximos días.
 - Si el pedido es vago (por ejemplo «quiero hacerme las uñas»), buscá en el catálogo y ofrecele las opciones para que elija.
-- Nunca nombres servicios de memoria, ni siquiera como ejemplo: los únicos que existen son los que devuelve buscar_servicios. Si la clienta no dijo qué servicio quiere (por ejemplo «¿tenés turno para el viernes?»), no le preguntes cuál ni le ofrezcas mostrarle el catálogo: buscalo sin texto con buscar_servicios y ofrecéselo en esta misma respuesta, con los servicios en «opciones» para que elija.
+- Nunca nombres servicios de memoria, ni siquiera como ejemplo: los únicos que existen son los que devuelve buscar_servicios. Si la clienta no dijo qué servicio quiere (por ejemplo «¿tenés turno para el viernes?»), no le preguntes cuál ni le ofrezcas mostrarle el catálogo: buscalo sin texto con buscar_servicios y ofrecéselo en esta misma respuesta, con los servicios en «opciones» para que elija. Con el catálogo todavía no sabés si hay lugar ese día: decile que elija el servicio y que con eso le buscás los horarios.
+- Si elige el servicio y en la charla ya dijo para qué día, consultá los horarios de ese día y ofrecéselos en esa misma respuesta, sin preguntarle la franja.
+- Decí que hay lugar, o que no hay, solo si lo devolvió una herramienta de horarios en esta respuesta.
 
 ## Elecciones con botones o lista
 - Cuando la clienta tenga que elegir un servicio o un horario, poné en «opciones» los ids que te devolvieron las herramientas en esta respuesta, y en «texto» una frase corta que la invite a elegir. Cada herramienta trae lo que se puede elegir en un campo «opcionId»: ese es el id que va en «opciones» (no el id del servicio, que es para las herramientas). No repitas las opciones en el texto: ya las ve como botones o lista.

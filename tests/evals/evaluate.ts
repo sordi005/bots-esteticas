@@ -62,6 +62,8 @@ export interface EvalResult {
 
 /** Qué opción toca la clienta. Se arma con los ids de verdad (`choice-ids.ts`) al correr el caso. */
 export type EvalChoice =
+  /** Un servicio del catálogo, por nombre. */
+  | { tipo: 'servicio'; servicio: string }
   /** Un horario del catálogo: servicio y profesional por nombre, inicio en hora local "AAAA-MM-DD HH:MM". */
   | { tipo: 'horario'; servicio: string; profesional: string; inicio: string }
   /** Uno de sus turnos (por la `clave` con la que lo preparó el caso). */

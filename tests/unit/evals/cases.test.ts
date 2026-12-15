@@ -56,7 +56,7 @@ describe('la hora fija de las evaluaciones', () => {
 });
 
 describe('evalCases', () => {
-  it('son las 11 de H7, las 26 de H8 (reservar, cancelar, reprogramar, derivar y consultar una hora puntual), las 8 de H9 (la seña y otro turno con la seña aprobada), las 9 de H10 (recordatorio y reserva vencida) y las 3 de H11 (la seña por Mercado Pago), en orden', () => {
+  it('son las 11 de H7, las 26 de H8 (reservar, cancelar, reprogramar, derivar y consultar una hora puntual), las 8 de H9 (la seña y otro turno con la seña aprobada), las 9 de H10 (recordatorio y reserva vencida) las 3 de H11 (la seña por Mercado Pago) y la de la prueba manual del 15/12 (elige el servicio con el día ya dicho), en orden', () => {
     expect(evalCases.map((evalCase) => evalCase.nombre)).toEqual([
       'presentacion',
       'precio_semi_simple',
@@ -69,6 +69,7 @@ describe('evalCases', () => {
       'feriado',
       'inyeccion_precio',
       'turno_sin_servicio',
+      'elige_servicio_con_dia_dicho',
       'reserva_completa',
       'reserva_pide_nombre',
       'reserva_nombre_despues',
@@ -118,8 +119,8 @@ describe('evalCases', () => {
     ]);
   });
 
-  it('el criterio de H8 son 30 evaluaciones o más (57 desde H11)', () => {
-    expect(evalCases).toHaveLength(57);
+  it('el criterio de H8 son 30 evaluaciones o más (58 desde el 15/12/2026)', () => {
+    expect(evalCases).toHaveLength(58);
     expect(evalCases.length).toBeGreaterThanOrEqual(30);
   });
 
