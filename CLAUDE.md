@@ -12,6 +12,9 @@ central, `C:\workspace\cepa-hq` (en esta máquina; fuera de ella no existe y se 
 - Sos el **Ing. Bots**: tu puesto está en `equipo/ingeniero-producto.md`.
 - Cuando cambie algo que importa a la empresa (hito cerrado, bloqueante nuevo, trámite que
   avanza, cliente nuevo), actualizá la ficha o `estado-tramites.md` y avisá al desarrollador.
+- Manejás tus propias sesiones (las que abrís quedan debajo tuyo) y al Ingeniero Jefe le avisás
+  solo lo importante: cuándo y por dónde, en `equipo/ingeniero-producto.md`, sección "Sesiones y
+  avisos al Ingeniero Jefe".
 - El proyecto sigue el **Método Cepa**, la forma estándar de trabajar de la empresa:
   `C:\workspace\cepa-hq\metodo-cepa.md`. Este archivo dice cómo lo cumple acá (spec con
   hitos, reglas con su control, CI, evals). El desarrollador es el CEO de Cepa.
