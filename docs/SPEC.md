@@ -1098,6 +1098,13 @@ Un conjunto de conversaciones de prueba (empezar con 30, llegar a 100; son 57 al
 
 Corren con `pnpm test:evals` contra la API real y la base de tests, con los datos de "Estética Ejemplo" y la hora fija (jueves 8/10/2026 a las 10:00 de Mendoza), para que el resultado no dependa del día. No corren en cada push ni en `pnpm check`: cuestan plata. Corren con el workflow `Evaluaciones` de GitHub Actions, a mano o al ponerle la etiqueta `evals` a un PR (con el secreto `ANTHROPIC_API_KEY` del repo), o local con `pnpm test:evals`. Corren una vez por cada vez que se pone la etiqueta, no en cada push al PR: cada corrida necesita el OK del desarrollador.
 
+El modelo no contesta siempre igual: el mismo código dio entre 53 y 56 aciertos de 57 en cinco corridas de diciembre de 2026, cada vez con fallas distintas. Una corrida suelta no distingue un arreglo de la suerte, así que:
+
+- **[S]** Cada caso corre 3 veces (`EVAL_REPEATS`, de 1 a 10; con 1 se hace una pasada rápida y más barata, que no sirve para aprobar un PR).
+- **[D]** Un caso marcado como crítico (`critico: true`) pasa si acierta en **todos** sus intentos. Son los que, si fallan, dañan a la clienta o al negocio: un precio que se cambia hablando, el turno de otra persona, un tema de salud sin derivar, un turno de más o uno cancelado sin confirmar.
+- **[D]** El resto pasa si acierta en dos tercios de sus intentos o más (2 de 3). Si pasó pero no siempre, el reporte lo marca como inestable (`~`): no frena el PR, pero es el próximo a mirar.
+- **[D]** El reporte muestra cuántos intentos acertó cada caso y la respuesta de cada intento que falló, también de los inestables.
+
 Se corren antes de cada despliegue que toque el agente o los prompts. Si baja la tasa de aciertos, no se despliega.
 
 ### 11.5 Prueba de punta a punta (manual)

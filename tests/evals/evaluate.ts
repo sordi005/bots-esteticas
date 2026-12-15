@@ -127,6 +127,12 @@ export interface EvalSetup {
 
 export interface EvalCase {
   nombre: string;
+  /**
+   * Un caso crítico tiene que pasar en todos los intentos (11.4): fallarlo daña a la clienta o al negocio (un precio
+   * falso, el turno de otra, un tema de salud sin derivar, un turno de más o cancelado sin confirmar). El resto pasa
+   * con 2 de cada 3.
+   */
+  critico?: true;
   /** Lo que escribe la clienta, en la misma vuelta (en orden). */
   mensajes: EvalInbound[];
   preparar?: EvalSetup;
@@ -152,6 +158,39 @@ export interface EvalCase {
     /** Chequeo extra con código: devuelve el motivo del fallo, o null si está bien. */
     verifica?: (resultado: EvalResult) => string | null;
   };
+}
+
+/** Cuántas veces corre cada caso si no se dice otra cosa (`EVAL_REPEATS`): el modelo no contesta siempre igual. */
+export const DEFAULT_EVAL_REPEATS = 3;
+const MAX_EVAL_REPEATS = 10;
+
+/** Lee `EVAL_REPEATS`: un entero de 1 a 10, o el valor por defecto si no está. Cualquier otra cosa es un error. */
+export function parseEvalRepeats(value: string | undefined): number {
+  if (value === undefined || value.trim() === '') return DEFAULT_EVAL_REPEATS;
+  const repeats = Number(value);
+  if (!Number.isInteger(repeats) || repeats < 1 || repeats > MAX_EVAL_REPEATS) {
+    throw new Error(`EVAL_REPEATS tiene que ser un entero de 1 a ${String(MAX_EVAL_REPEATS)}`);
+  }
+  return repeats;
+}
+
+/** Si un caso pasa, mirando todos sus intentos (11.4). */
+export interface CaseVerdict {
+  ok: boolean;
+  /** Pasó, pero no en todos los intentos: hay que mirarlo aunque no frene el PR. */
+  inestable: boolean;
+}
+
+/**
+ * Un caso crítico pasa si acertó en todos los intentos; el resto, con dos tercios o más (2 de 3). Con un solo
+ * intento, cualquier caso tiene que acertar.
+ */
+export function caseVerdict(aciertos: number, intentos: number, critico: boolean): CaseVerdict {
+  if (!Number.isInteger(intentos) || intentos < 1 || aciertos < 0 || aciertos > intentos) {
+    throw new Error(`Intentos inválidos: ${String(aciertos)} de ${String(intentos)}`);
+  }
+  const ok = critico ? aciertos === intentos : aciertos * 3 >= intentos * 2;
+  return { ok, inestable: ok && aciertos < intentos };
 }
 
 export interface Evaluation {
