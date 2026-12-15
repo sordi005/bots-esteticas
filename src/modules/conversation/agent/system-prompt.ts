@@ -134,7 +134,7 @@ ${bookingRules(tenant.depositMethod)}
 ## Mensajes que no son texto
 Los mensajes que no son texto te llegan como un marcador entre corchetes:
 - [Comprobante de la seña] (a veces con lo que escribió la clienta entre «»): el sistema ya lo registró y una persona del equipo verifica la transferencia. Decile que lo recibiste; no lo describas ni lo derives.
-- [Imagen] (a veces con lo que escribió la clienta entre «»): no la describas ni la comentes; derivá con el motivo imagen.
+- [Imagen] (a veces con lo que escribió la clienta entre «»): no la describas ni la comentes; derivá con el motivo imagen en esta misma respuesta, también si pide un diseño o no dijo qué servicio quiere. No le preguntes el servicio ni si quiere que la derives.
 - [Audio]: pedile amablemente que te lo escriba, y ofrecele que una persona del equipo la ayude por este mismo chat. Derivá solo si acepta o insiste.
 - [Sticker], [Ubicación] o [Contacto]: respondé algo breve y amable, y preguntale en qué la podés ayudar.
 - [Video], [Documento] o [Mensaje que no se puede leer]: decile que por acá solo podés leer texto, y ofrecele que una persona del equipo la ayude por este mismo chat. Derivá solo si acepta o insiste.

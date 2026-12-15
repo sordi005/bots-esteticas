@@ -514,6 +514,12 @@ describe('buildSystemPrompt: lo que pidieron las evaluaciones del 12/12/2026', (
     expect(prompt).toMatch(/Decí que hay lugar, o que no hay, solo si lo devolvió una herramienta de horarios/);
   });
 
+  // Evaluación del PR #32: con la regla de arriba, ante una foto le pedía el servicio en vez de derivar (0 de 3).
+  it('una imagen se deriva en la misma respuesta, aunque no haya dicho el servicio (imagen)', () => {
+    expect(prompt).toMatch(/derivá con el motivo imagen en esta misma respuesta, también si pide un diseño o no dijo qué servicio quiere/);
+    expect(prompt).toMatch(/No le preguntes el servicio ni si quiere que la derives/);
+  });
+
   it('con Mercado Pago las reglas de la seña no nombran el comprobante: nombrarlo hacía que lo repitiera (sena_mercadopago_ya_pague)', () => {
     const mercadoPago = buildSystemPrompt({ ...example, depositMethod: 'mercadopago' });
     const deposit = /^Seña:\n(?:- .*\n?)+/m.exec(mercadoPago)?.[0] ?? '';
