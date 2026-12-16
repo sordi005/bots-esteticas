@@ -1246,8 +1246,8 @@ La demo convincente es la que la dueña **hace con su propio celular**: le escri
 3. Manda cualquier foto como comprobante → al celular del desarrollador le llega el aviso con la imagen y los botones "Recibida" / "No llegó" → toca "Recibida" → a ella le llega la confirmación.
 4. El desarrollador le muestra el turno en Google Calendar y crea un bloqueo "Ocupado": ella pide ese horario y el asistente no lo ofrece (puede tardar hasta 2 minutos, 4.2).
 5. Ella pide reprogramar y después cancelar.
-6. Coexistencia: el desarrollador le contesta desde la app de WhatsApp Business del chip y muestra que el asistente se calla.
-7. Derivación: ella pregunta algo que no está cargado ("¿hacen tratamientos para el acné?") y el asistente ofrece una persona; el aviso llega con "Ya la atendí".
+6. Derivación: ella pregunta algo que no está cargado ("¿hacen tratamientos para el acné?"), el asistente ofrece una persona y ella la acepta; el aviso llega con "Ya la atendí". El desarrollador lo toca y el asistente vuelve a contestar.
+7. Coexistencia, siempre al final: el desarrollador le contesta desde la app de WhatsApp Business del chip y muestra que el asistente se calla. Ese eco pausa el chat 12 horas (4.8), así que después no queda ningún paso con el asistente.
 
 Plan B: si el servidor o Meta fallan, un video grabado del mismo guion.
 
