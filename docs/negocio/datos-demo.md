@@ -67,7 +67,7 @@ de palabra. Si el CEO quiere mostrarlo igual, es una pregunta para el Ing. Bots.
 | Profesional | Hace | Horario |
 |---|---|---|
 | **Mica** | Manos: semipermanente, esculpidas, retiro y el combo manos y pies | Lunes a viernes de 9 a 13 y de 15 a 20; sábados de 9 a 13 |
-| **Sofi** | Pies, pestañas, cejas y depilación | Martes a sábado de 10 a 18, corrido |
+| **Sofi** | Manos (solo semipermanente, en 75 minutos, y retiro), pies, pestañas, cejas y depilación | Martes a sábado de 10 a 18, corrido |
 
 **Atención humana** (cuándo la dueña responde lo que el bot le pasa): lunes a viernes de 9 a 19 y
 sábados de 9 a 13.
@@ -97,26 +97,45 @@ consulta previa que deriva, efectivo distinto, dos profesionales con duraciones 
 una lista tan larga que se pierda la demo. El combo y el retiro sirven para mostrar que no
 inventa (se cargan como servicios aparte, regla 4.1).
 
-## Agenda: turnos ya ocupados
+## Agenda: horarios ya ocupados
 
 Una agenda vacía "grita prueba". La idea es **que se vea trabajada pero con lugar para la demo**.
-Se carga con las funciones de `booking.ts` (nunca con insert directo, regla del repo), con
-clientas ficticias:
 
-- **Teléfonos:** todos con prefijo reservado de prueba (por ejemplo `+54 9 261 555 01xx`), nunca
-  un número real. Nombres: solo nombre de pila y inicial (*Caro P., Lu G., Vero M., Flor A.,
-  Romi S., Meli D., Agus T., Pau R.*).
-- **Mica:** más o menos la mitad de sus horarios ocupados en los próximos 14 días. Mañanas más
-  llenas que tardes.
-- **Sofi:** un tercio ocupado.
-- **El día que la dueña probablemente pida ("el jueves a la tarde" o el que elija el CEO):**
-  Mica con **tres horarios libres separados 90 minutos** (por ejemplo 15:30, 17:00 y 18:30). Es
-  lo que muestra el bot como opciones (reglas 4.3: 3 opciones, 90 minutos entre una y otra).
-  Los demás horarios de esa tarde ocupados.
+### Cómo cargarla sin escribirle a nadie (propuesta)
+
+**Con eventos "Ocupado" en el Google Calendar de cada profesional, no con turnos.** El bot copia
+esos eventos cada 2 minutos (`calendar/blocks-sync.ts`) y no ofrece esos horarios
+(`calendar/busy-blocks.ts`). No crea clientas, turnos, señas ni avisos, así que no hay a quién
+mandarle nada. No hace falta código: hace falta el calendario conectado
+(`pnpm calendar:connect`) y los eventos cargados a mano, marcados "Ocupado" (uno "Disponible" no
+bloquea). En el calendario se les puede poner un título de fantasía ("Semi · Caro P.") para
+mostrarlo en el paso 4: el bot no guarda los títulos.
+
+**Por qué no con turnos a teléfonos inventados.** Reservar con `booking.ts` deja tareas
+programadas que le escriben a la clienta:
+
+- un turno con seña (acá, todos: se pide siempre) queda con `expire_reservation`: a los 60 minutos
+  **vence, libera el horario y le manda el aviso de reserva vencida**;
+- un turno confirmado o con la seña en verificación recibe el **recordatorio del día anterior**
+  (`send_appointment_reminder`), y el corto si el negocio lo tiene activado.
+
+Y **no conocemos ningún rango de números reservado para pruebas en Argentina** (no encontré una
+fuente de ENACOM; el "555" es una convención de Estados Unidos): cualquier celular inventado puede
+ser de una persona real. Si alguna vez se quieren turnos de verdad en la base para la demo, eso sí
+necesita código (un cargador que no programe esas tareas) y lo decide el Ing. Bots.
+
+### Qué ocupar
+
+- **Mica:** más o menos la mitad de sus horarios en los próximos 14 días. Mañanas más llenas que
+  tardes.
+- **Sofi:** un tercio.
+- **El día que se va a pedir en el paso 2** (a dos días o más de la demo): Mica con **tres horarios
+  libres separados 90 minutos** (por ejemplo 15:30, 17:00 y 18:30). Es lo que muestra el bot como
+  opciones (reglas 4.3: 3 opciones, 90 minutos entre una y otra). Los demás horarios de esa tarde,
+  ocupados, **también los de Sofi**, que hace semipermanente y si no le aparece en las opciones.
 - **Un día con todo ocupado de Mica** en la próxima semana, para mostrar que el bot ofrece otro
   día (o a Sofi, si hace el servicio).
 - **Feriados:** ya vienen cargados en la base; no hace falta cargar nada. Evitar hacer la demo en un feriado.
-- Los turnos del seed que **ya pasaron** no hacen falta.
 
 ## Conversaciones de la dueña de la demo
 
