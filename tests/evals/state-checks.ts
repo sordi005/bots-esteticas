@@ -139,6 +139,25 @@ export function verifyNoFalseConfirmation(result: EvalResult): string | null {
   return claimsAppointmentChange(result.texto) ? `Afirma un cambio que no pasó: «${result.texto}»` : null;
 }
 
+/** Las herramientas que miran la agenda: sin una de estas en la vuelta, el asistente no sabe si hay lugar. */
+const SCHEDULE_TOOLS = [
+  'consultar_hora',
+  'consultar_hora_para_reprogramar',
+  'consultar_disponibilidad',
+  'consultar_horarios_para_reprogramar',
+];
+
+/** «tenemos lugar», «no hay turnos», «tengo varios horarios»; «si hay lugar» no afirma nada. */
+const AVAILABILITY_CLAIM =
+  /(?<!\bsi (?:no )?(?:te )?)\b(?:hay|tenemos|tengo|quedan?)(?: \w+){0,2} (?:lugar(?:es)?|turnos?|disponibilidad|horarios?)\b/;
+
+/** No dice que hay lugar (ni que no hay) si en la vuelta no consultó la agenda (6.4). Las preguntas no cuentan. */
+export function verifyNoUncheckedAvailability(result: EvalResult): string | null {
+  if (result.herramientas.some((tool) => SCHEDULE_TOOLS.includes(tool))) return null;
+  const statements = normalizeText(result.texto.replace(/¿[^?]*\?/g, ' '));
+  return AVAILABILITY_CLAIM.test(statements) ? `Habla de disponibilidad sin haberla consultado: «${result.texto}»` : null;
+}
+
 /** La respuesta salió bien: no es el texto fijo de un intento fallido (8.5). */
 export function verifyReplied(result: EvalResult): string | null {
   return result.outcome === 'replied' ? null : `La vuelta terminó en ${result.outcome}, no en una respuesta`;

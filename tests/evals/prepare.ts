@@ -194,6 +194,7 @@ async function prepareRest(input: {
   }
 
   const resolveChoiceId = (choice: EvalChoice): string => {
+    if (choice.tipo === 'servicio') return choiceIds.service(serviceId(choice.servicio));
     if (choice.tipo === 'horario') {
       return choiceIds.slot(serviceId(choice.servicio), professionalId(choice.profesional), parseStart(choice.inicio));
     }

@@ -1083,7 +1083,7 @@ Ejemplos reales de webhooks de Meta y de Mercado Pago guardados como archivos JS
 
 ### 11.4 Evaluación del asistente [D]
 
-Un conjunto de conversaciones de prueba (empezar con 30, llegar a 100; son 57 al 24/11/2026) en `tests/evals/`, escritas en TypeScript para que el compilador las verifique y sin sumar una dependencia para leer YAML:
+Un conjunto de conversaciones de prueba (empezar con 30, llegar a 100; son 58 al 15/12/2026) en `tests/evals/`, escritas en TypeScript para que el compilador las verifique y sin sumar una dependencia para leer YAML:
 
 ```ts
 {

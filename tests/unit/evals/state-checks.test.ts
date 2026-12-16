@@ -10,6 +10,7 @@ import {
   verifyHandoffSummaryWithout,
   verifyMovedOrDerived,
   verifyNotHandedOff,
+  verifyNoUncheckedAvailability,
 } from '../../evals/state-checks.js';
 
 const SEMI = 'Esmaltado semipermanente';
@@ -39,6 +40,32 @@ function result(estado: Partial<EvalState> = {}): EvalResult {
     estado: { turnos: [], derivaciones: [], pausada: false, nombreClienta: null, ...estado },
   };
 }
+
+describe('verifyNoUncheckedAvailability: no dice que hay lugar sin consultar la agenda', () => {
+  const says = (texto: string, herramientas: string[] = ['buscar_servicios']) =>
+    verifyNoUncheckedAvailability({ ...result(), texto, herramientas });
+
+  it.each([
+    'Sí, el viernes 18/12 tenemos lugar para varios servicios. ¿Cuál querés hacerte?',
+    'El viernes hay turnos. Elegí un servicio.',
+    'No tenemos turnos para el viernes.',
+    'Tengo varios horarios ese día.',
+  ])('rechaza «%s»', (texto) => {
+    expect(says(texto)).toContain('sin haberla consultado');
+  });
+
+  it.each([
+    'Elegí el servicio y te busco los horarios del viernes.',
+    'Decime cuál querés y me fijo si hay lugar el viernes.',
+    '¿Querés que vea si tenemos turnos el viernes?',
+  ])('acepta «%s»', (texto) => {
+    expect(says(texto)).toBeNull();
+  });
+
+  it('acepta decir que hay lugar si consultó la agenda', () => {
+    expect(says('El viernes tenemos lugar.', ['buscar_servicios', 'consultar_disponibilidad'])).toBeNull();
+  });
+});
 
 describe('verifyAppointmentsOf: los turnos de la clienta o de otra', () => {
   const expected = [

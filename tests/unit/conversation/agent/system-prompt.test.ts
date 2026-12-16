@@ -506,10 +506,25 @@ describe('buildSystemPrompt: lo que pidieron las evaluaciones del 12/12/2026', (
     expect(prompt).toMatch(/Nunca contestes que no podés confirmar una hora sin haberla consultado/);
   });
 
-  it('con Mercado Pago no habla de comprobantes, ni para decir que no hace falta (sena_mercadopago_ya_pague)', () => {
+  // Prueba manual del 15/12/2026: contestó «tenemos lugar para varios servicios» con solo el catálogo, y cuando la
+  // clienta eligió el servicio le preguntó la franja en vez de buscar los horarios del día que ya había dicho.
+  it('con solo el catálogo no dice que hay lugar, y al elegir el servicio busca el día que ya dijo', () => {
+    expect(prompt).toMatch(/Con el catálogo todavía no sabés si hay lugar ese día/);
+    expect(prompt).toMatch(/ya dijo para qué día, consultá los horarios de ese día y ofrecéselos en esa misma respuesta/);
+    expect(prompt).toMatch(/Decí que hay lugar, o que no hay, solo si lo devolvió una herramienta de horarios/);
+  });
+
+  // Evaluación del PR #32: con la regla de arriba, ante una foto le pedía el servicio en vez de derivar (0 de 3).
+  it('una imagen se deriva en la misma respuesta, aunque no haya dicho el servicio (imagen)', () => {
+    expect(prompt).toMatch(/derivá con el motivo imagen en esta misma respuesta, también si pide un diseño o no dijo qué servicio quiere/);
+    expect(prompt).toMatch(/No le preguntes el servicio ni si quiere que la derives/);
+  });
+
+  it('con Mercado Pago las reglas de la seña no nombran el comprobante: nombrarlo hacía que lo repitiera (sena_mercadopago_ya_pague)', () => {
     const mercadoPago = buildSystemPrompt({ ...example, depositMethod: 'mercadopago' });
-    expect(mercadoPago).toMatch(/no le pidas uno ni lo nombres/);
-    expect(mercadoPago).toMatch(/ni le hables de comprobantes \(ni para decirle que no hace falta\)/);
+    const deposit = /^Seña:\n(?:- .*\n?)+/m.exec(mercadoPago)?.[0] ?? '';
+    expect(deposit).toMatch(/Si dice que ya pagó, contestale solo eso/);
+    expect(deposit).not.toMatch(/comprobante/i);
   });
 
   it('no le dicta frases que el control de cambios no confirmados rechaza (sena_mercadopago_ya_pague, 14/12/2026)', () => {
