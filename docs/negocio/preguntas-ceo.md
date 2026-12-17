@@ -74,6 +74,11 @@ espera a Meta, sin fecha (se revisa el 31/01/2027)?**
 
 ## C · Frenan el piloto (pueden esperar a las visitas)
 
+> **17/12/2026:** el CEO decidió **C1 (gratis), C2 (un mes) y C3 (3 lugares)**. Se mantienen
+> abajo mis recomendaciones de entonces, como registro. Qué implica y cómo se hace: ver
+> `captacion-pilotos.md`, punto 1 (el mes cuenta desde que se prende en su WhatsApp y hace falta
+> acuerdo escrito antes de conectar).
+
 Las contesto yo con lo que aprenda en las visitas y te las traigo con números. Estas son mis
 recomendaciones de partida:
 

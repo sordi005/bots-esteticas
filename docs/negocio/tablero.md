@@ -1,7 +1,7 @@
 # Tablero de negocio · bots-esteticas
 
 > Un solo archivo con lo que falta del lado del negocio (como el de kioscos). Lo mantiene el
-> Resp. Negocio Bot. Última actualización: **15/12/2026**.
+> Resp. Negocio Bot. Última actualización: **17/12/2026**.
 > La verdad técnica es `docs/SPEC.md`; la de la empresa, `cepa-hq`.
 
 ## Qué hay en esta carpeta
@@ -12,6 +12,7 @@
 | `datos-demo.md` | El negocio de ejemplo creíble (servicios, precios, horarios, agenda) para que el Ing. Bots lo cargue |
 | `revision-presentacion.md` | Qué promete de más `docs/ventas/web-presentacion.html` |
 | `guia-visita.md` | A quién ir primero, qué preguntar, qué anotar |
+| `captacion-pilotos.md` | Cómo buscar a 3 estéticas, qué decirles y pedirles, simulaciones con su información y cómo elegir a los pilotos |
 | `preguntas-ceo.md` | Las preguntas abiertas para el CEO, con recomendación |
 | `visitas/` | Notas de cada visita, sin datos personales (todavía no hay) |
 
@@ -24,7 +25,8 @@
 | Revisión de la presentación | Hecha | Resp. Negocio | Decisiones del CEO (C1, C5 en `preguntas-ceo.md`); Marketing reescribe |
 | Guía de visita | Escrita | Resp. Negocio | Visitas hechas por el CEO |
 | Preguntas al CEO (tanda 1) | Enviadas | Resp. Negocio | Respuestas |
-| Plan del piloto y borrador de acuerdo | **No empezado** | Resp. Negocio | Esperar C1 a C3 y las visitas; revisión legal (Operaciones) |
+| Captación de 3 pilotos | Kit escrito (17/12) | Resp. Negocio + CEO | El CEO contacta; el Ing. Bots contesta cómo se cargan las simulaciones (punto 8) |
+| Plan del piloto y borrador de acuerdo | **No empezado** | Resp. Negocio | C1 a C3 las decidió el CEO el 17/12 (gratis, un mes, 3 lugares); falta el acuerdo escrito y la revisión legal (Operaciones) |
 | Propuesta de precio | **No empezada** | Resp. Negocio (con Opus) | Costos (Ing. Bots y Operaciones) y rangos de las visitas |
 | Material de venta | **Frenado** | Marketing | No se activa hasta las visitas (B4) |
 
