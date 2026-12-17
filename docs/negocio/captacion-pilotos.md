@@ -4,39 +4,42 @@
 > quién, escribís y hablás (regla 4 del puesto). Este documento te deja listo qué decir, qué
 > pedir y cómo elegir. Se usa con `guia-visita.md` (cómo es una visita) y `guion-demo.md`.
 
-## 1 · Lo que decidiste (17/12/2026) y lo que cambia
+## 1 · Lo que dijo el CEO (17/12/2026) y lo que queda como propuesta
 
-Pediste: **buscar 3 estéticas, contarles el proyecto, ofrecerles un piloto gratis de un mes y,
-si se copan, pedirles cómo trabajan** para hacer simulaciones reales antes de producción. Los que
-se copen pueden quedar como pilotos.
+Palabras textuales del CEO, 17/12/2026, en el chat de esta sesión:
 
-Eso **decide** lo que en `preguntas-ceo.md` estaba abierto: C1 (gratis), C2 (un mes) y C3 (3
-lugares). Mis recomendaciones eran otras (acuerdo escrito, dos meses, uno o dos lugares) pero la
-decisión es tuya y queda así. Lo que sí tengo que decirte, una sola vez, son tres consecuencias:
+> "estaria buena la idea de buscar a 3 esteticas, hablales y contarles sorbe el proeycto, en
+> medio de eso decirle que voy a ofrecer 3 pilkotos gratis por un mes, y tambien si se copan
+> pedirle la info de como trabajn asi hago las simulaciones reales antes de rpoduccion y que lso
+> que se copen peude ser elegidos ocmo piloto"
 
-1. **"Un mes" tiene que contar desde que el bot atiende su WhatsApp de verdad**, no desde que
-   hablan. Conectar un número real depende de la verificación y la revisión de Meta, que no tienen
-   fecha (se revisa el 31/01/2027, `estado-tramites.md`). Si el mes corriera desde hoy, vencería
-   antes de empezar. Recomiendo decirlo así: "el mes empieza el día que lo prendemos en tu
-   WhatsApp".
-2. **Tres pilotos a la vez es mucho soporte** para vos y el Ing. Bots en las primeras semanas.
-   Lo que hace manejable el riesgo es que **las simulaciones vienen antes**: llegan al piloto con
-   su negocio ya cargado y probado.
-3. **Gratis, sí; sin papel, no.** Antes de conectar un número real hace falta un acuerdo escrito
-   corto (qué se prueba, que Meta cobra algunos mensajes a su cuenta, qué pasa al terminar el
-   mes) y la revisión de privacidad por un profesional (Ley 25.326, `estado-tramites.md`). Para
-   hablar y para simular **no hace falta**: las simulaciones no tocan su número ni sus clientas.
+**Lo que sale de ahí, tomado como decisión del CEO:** hablar con 3 estéticas, ofrecerles 3 pilotos
+gratis de un mes, pedirles cómo trabajan para simular antes de producción, y que las que se copen
+puedan ser elegidas. Eso toca C1 (gratis), C2 (un mes) y C3 (3 lugares) de `preguntas-ceo.md`,
+que hasta ayer estaban abiertas (mi recomendación era otra: ver ese archivo). Quien lo tiene que
+confirmar como decisión de la empresa es el CEO, y el Ing. Jefe la registra en
+`cepa-hq/decisiones/`.
 
-Cuando lo confirmes, el Ing. Jefe tiene que registrar la decisión en `cepa-hq/decisiones/`.
+**Lo que NO dijo y queda como propuesta [?] mía, con mi recomendación:**
+
+1. **"El mes cuenta desde que el bot atiende su WhatsApp real"**, no desde que hablan. Conectar un
+   número depende de la verificación y la revisión de Meta, sin fecha (decisión 66, se revisa el
+   31/01/2027). Si no, el mes vencería antes de empezar.
+2. **Acuerdo escrito corto antes de conectar un número real** (qué se prueba, que Meta cobra
+   algunos mensajes a su cuenta, qué pasa al terminar el mes) y revisión de privacidad por un
+   profesional (Ley 25.326, `estado-tramites.md`). Para hablar y simular no hace falta.
+3. **Soporte:** tres pilotos a la vez es mucho para vos y el Ing. Bots en las primeras semanas; lo
+   que lo hace manejable es que las simulaciones vienen antes.
+4. **Precio después del mes:** sin decidir; no se menciona.
 
 ## 2 · Qué se puede decir y qué no
 
 | Se puede decir | No se dice (todavía) |
 |---|---|
-| Qué hace el asistente hoy: contesta consultas, ofrece turnos con su agenda, pide la seña, avisa a la dueña, y lo que no sabe se lo pasa a ella (`guion-demo.md`) | Fecha de arranque, ni mes, ni "enero" |
+| Qué hace el asistente hoy: contesta consultas, ofrece turnos con su agenda, pide la seña, avisa a la dueña, y lo que no sabe se lo pasa a ella (`guion-demo.md`) | **Ninguna fecha de arranque**, ni mes, ni "enero" (Meta no tiene fecha) |
 | "Voy a ofrecer **3 pilotos gratis de un mes**" | Cuánto cuesta después. Si pregunta: "lo defino con las primeras estéticas; quiero entender tu caso" |
-| "El mes empieza cuando lo prendemos en tu WhatsApp. Estamos terminando un trámite con WhatsApp, te aviso apenas tenga fecha" | "No cambia nada de lo que usás": al conectarlo cambian cosas de la app (spec 8.1) y hay que abrirla cada 14 días |
-| Que antes de prender nada **armamos tu negocio de prueba y lo probamos juntas** | Reporte mensual con números: todavía no existe |
+| "El mes empieza cuando lo prendemos en tu WhatsApp [propuesta 1]. Estamos terminando un trámite con WhatsApp, te aviso apenas tenga fecha" | "No cambia nada de lo que usás": al conectarlo cambian cosas de la app (spec 8.1) y hay que abrirla cada 14 días |
+| Que antes de prender nada **armamos tu negocio de prueba y lo probamos juntas** | Reporte mensual con números: no existe (H16 pendiente) |
 | Que **la elección es mía** y que no todas quedan | Que "ya está" o "tenés el lugar" antes de la elección |
 | Que lo que cuente se usa para armar la prueba y no se comparte con nadie | Paquetes, "Completo", promociones automáticas: no existen |
 
@@ -94,22 +97,30 @@ insiste.
 
 ## 5 · Qué pedirles para la simulación
 
-Es lo que hace falta para cargar su negocio como el de la demo (`datos-demo.md`). Sirve a la
-vez como entrevista. **Una sola cosa por pregunta, en lenguaje de ella.**
+**Se parte del cuestionario de la spec, sección 12.1** (14 preguntas, reunión de 30 a 45
+minutos), no hay uno paralelo. Se hace en la charla o por mensaje, de a pocas, con las palabras
+de ella. Los datos son los mismos que usa la simulación de `simulaciones.md` (la arma otra
+sesión; este archivo no lo toca): servicios con precio y precio en efectivo, duración y tiempo
+entre turnos, profesionales, horarios, seña, cancelación, promociones y tono.
 
-| Bloque | Qué preguntar | Para qué (lo carga el Ing. Bots) |
-|---|---|---|
-| El negocio | Nombre, zona, cómo se llega, estacionamiento, medios de pago, promociones fijas | Datos del negocio y respuestas de "dónde están" y "cómo pago" |
-| Quiénes atienden | Cuántas profesionales, qué hace cada una, qué días y horarios | Profesionales y horarios |
-| Servicios | Lista con **duración** y **precio** de cada uno (una foto de la lista de precios sirve) | Catálogo; el bot nunca inventa un precio |
-| Cuáles necesitan consulta antes | Qué servicios no se reservan directo | Lo que el bot deriva |
-| La seña | Si la pide, cuánto, en cuánto tiempo, por qué medio, qué pasa si cancela tarde | Política de seña y cambios (24 h por defecto) |
-| Cómo habla ella | Si tutea o usa vos, si usa emojis, cómo saluda | Tono del asistente |
-| Lo que se repite | Las 10 cosas que le preguntan siempre, **en sus palabras, escritas por ella** | Preguntas de la prueba y respuestas frecuentes |
-| Lo delicado | Qué quiere atender personalmente sí o sí (quejas, reclamos, embarazo, alergias) | Derivaciones |
-| Cómo se entera | Si prefiere el aviso a su celular, y a qué hora contesta | Aviso a la dueña y horario de atención humana |
-| La agenda | Si usaría Google Calendar; cómo marca hoy los horarios ocupados | Cómo reflejar su agenda (spec 8.4) |
-| Celular y WhatsApp | Desde cuándo usa WhatsApp Business con ese número, qué celular, versión de la app | Si puede usar coexistencia (spec 8.1) |
+| Pregunta 12.1 | Qué se carga con la respuesta |
+|---|---|
+| 1 y 2 · Quién hace qué; servicios con precio, **precio en efectivo**, **duración** y **tiempo entre turnos** (una foto de la lista sirve) | Profesionales, catálogo y duraciones. El bot nunca inventa un precio |
+| 3 · Qué servicios necesitan consulta antes | Lo que el bot deriva |
+| 4 · Horarios de cada profesional, feriados, vacaciones | Horarios |
+| 5 · Cómo maneja hoy los turnos | Si usa o aceptaría Google Calendar (spec 8.4) |
+| 6 · Seña: cuánto, en cuánto tiempo, qué medio | Política de seña |
+| 7 y 8 · Qué pasa si cancelan tarde o no vienen; cuántas faltan por mes | Política de cambios (24 h por defecto) y el valor del piloto |
+| 9 · Qué le preguntan siempre, **escrito por ella** | Preguntas de la prueba y respuestas frecuentes |
+| 10 · Promociones fijas | Texto de promociones (el bot no calcula descuentos) |
+| 11 · Audios | Cómo se trata un audio |
+| 12 · Cómo querés que hable: voseo, emojis, nombre del asistente | Tono |
+| 13 · A qué hora podés contestar lo que se derive | Horario de atención humana y avisos |
+| 14 · Desde cuándo usa WhatsApp Business con este número | Si sirve la coexistencia (spec 8.1) |
+
+Además, para cargar el negocio (no están en la 12.1, se piden aparte y cortas): zona y cómo se
+llega, estacionamiento, medios de pago, qué quiere atender siempre ella (quejas, alergias,
+embarazo), y modelo de celular y versión de la app.
 
 **Lo que NO se pide, nunca:**
 - Datos de sus clientas: nombres, teléfonos, ni **capturas de chats** (traen nombres y números).
@@ -156,6 +167,8 @@ Las notas van en `docs/negocio/visitas/` (carpeta nueva con la primera nota). Yo
 `tablero.md` cuando me las pasás.
 
 ## 8 · La simulación (lo que necesito saber del Ing. Bots)
+
+Las tres simulaciones concretas las arma la sesión "Simular 3 estéticas" con el CEO en `docs/negocio/simulaciones.md`. Lo de abajo es el paso previo: cómo se obtienen los datos de estéticas reales y qué hace falta.
 
 La idea: para cada estética se carga su negocio de prueba con lo que contó, ella le escribe al bot
 **desde su celular, como clienta**, y vos ves los avisos en el tuyo. Se repite el guion de la demo

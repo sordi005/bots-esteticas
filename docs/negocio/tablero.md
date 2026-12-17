@@ -26,7 +26,7 @@
 | Guía de visita | Escrita | Resp. Negocio | Visitas hechas por el CEO |
 | Preguntas al CEO (tanda 1) | Enviadas | Resp. Negocio | Respuestas |
 | Captación de 3 pilotos | Kit escrito (17/12) | Resp. Negocio + CEO | El CEO contacta; el Ing. Bots contesta cómo se cargan las simulaciones (punto 8) |
-| Plan del piloto y borrador de acuerdo | **No empezado** | Resp. Negocio | C1 a C3 las decidió el CEO el 17/12 (gratis, un mes, 3 lugares); falta el acuerdo escrito y la revisión legal (Operaciones) |
+| Plan del piloto y borrador de acuerdo | **No empezado** | Resp. Negocio | el CEO dijo el 17/12 que ofrece 3 pilotos gratis por un mes (C1 a C3); falta el acuerdo escrito y la revisión legal (Operaciones) |
 | Propuesta de precio | **No empezada** | Resp. Negocio (con Opus) | Costos (Ing. Bots y Operaciones) y rangos de las visitas |
 | Material de venta | **Frenado** | Marketing | No se activa hasta las visitas (B4) |
 
