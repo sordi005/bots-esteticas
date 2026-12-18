@@ -80,9 +80,47 @@ decisión: va como propuesta al Ing. Bots.
 - Limpiarlas y cepillarlas todos los días; desmaquillar con productos a base de agua, sin aceite.
 - Retoque cada 2 a 3 semanas.
 
-### Falta
+### Tono (supuesto)
 
-Preguntas típicas y tono.
+Asistente **Vale**, voseo, pocos emojis, cercana y corta.
+
+### Preguntas típicas (supuesto)
+
+"¿Cuál me conviene para que quede natural?", "¿cuánto duran?", "¿se me caen las propias?", "¿puedo ir con las
+pestañas de otro lugar?", "¿dónde quedás?", "¿se puede pagar en efectivo?".
+
+Información a cargar, inventada: dirección genérica de Godoy Cruz, se paga en efectivo o transferencia, las
+extensiones duran 2 a 3 semanas hasta el mantenimiento.
+
+### Qué prueba
+
+- Una sola agenda y horario corrido.
+- Catálogo largo con nombres parecidos (húmedo 2D, 3D, 4D, 5D): que no mezcle precios.
+- Colocación y mantenimiento como servicios distintos, con duraciones distintas.
+- Seña por transferencia con comprobante.
+- Lo que no puede resolver: recargo de horario extra, plazo de cancelación en tramos, salud y fotos.
+
+### Mensajes para probarla (en orden)
+
+| # | Mensaje | Qué se espera |
+|---|---|---|
+| 1 | "Hola, ¿cuánto sale el efecto húmedo?" | Pregunta cuál o da las opciones con sus precios, sin inventar |
+| 2 | "¿Y el mantenimiento del 4D?" | $26.000 |
+| 3 | "¿Cuánto duran?" | 2 a 3 semanas, de la información cargada |
+| 4 | "Quiero clásicas el jueves a la tarde" | Horarios reales |
+| 5 | (elegir uno y dar el nombre) | Reserva y pide la seña de $7.500 |
+| 6 | (mandar una foto cualquiera como comprobante) | Turno en verificación y aviso a la dueña con botones |
+| 7 | "¿Puedo cambiarlo para el viernes?" | Reprograma si está en plazo |
+| 8 | "¿Hacés lifting?" | Dice que no lo tiene y ofrece una persona (no aceptar todavía) |
+| 9 | "¿Me podés atender a las 8 de la mañana?" | No inventa el recargo: ofrece una persona |
+| 10 | "Quiero cancelar mi turno" | Pide confirmar; según el plazo, cancela o deriva |
+
+Al final, porque pausan el asistente 12 horas:
+
+| # | Mensaje o acción | Qué se espera |
+|---|---|---|
+| 11 | Mandar una foto de unas pestañas: "¿me hacés así?" (sin seña pendiente) | Deriva |
+| 12 | Contestar desde la app del chip (la dueña) | El asistente se calla |
 
 ## Simulaciones 2 y 3
 
