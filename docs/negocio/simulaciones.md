@@ -28,6 +28,38 @@ Precios en pesos, tomados del catálogo que consiguió el CEO (18/12/2026).
 | Black 6D | 37.000 | 34.000 | Abanico prearmado de 6 |
 | Mega volumen tecnológico | 39.000 | no figura | Dos abanicos 3D por pestaña natural |
 
+### Tiempos (estimados por el CEO)
+
+| Turno | Duración | Margen para el cambio | Bloquea en la agenda |
+|---|---|---|---|
+| Colocación | 60 min | 30 min | 90 min |
+| Mantenimiento | 30 min | 15 min | 45 min |
+
+Colocación y mantenimiento se cargan como servicios separados (cada uno con su precio y su tiempo).
+
+### Horario
+
+Lunes a sábado de 9 a 19, corrido. Fuera de eso, "horario extra" a las 8:00 o 19:30 con $5.000 de recargo
+(del catálogo). El bot hoy no calcula recargos: para probarlo, ese pedido tiene que derivarse.
+
+### Seña
+
+30 % por transferencia a un alias inventado (`alma.lashes`). Plazo para pagar: 60 minutos (supuesto, el valor
+por defecto). La dueña confirma el comprobante con los botones.
+
+### Cancelación
+
+El plazo para cancelar o cambiar sin perder la seña depende de con cuánta anticipación se sacó el turno:
+
+| El turno se sacó | Se puede cancelar o cambiar hasta |
+|---|---|
+| Con 48 horas o más | 48 horas antes |
+| Entre 24 y 48 horas antes | 24 horas antes |
+| Con menos de 24 horas | 1 hora antes |
+
+**Hueco en el bot:** hoy hay un solo plazo por negocio (spec 4.5 y 4.6). No se resuelve en el código sin
+decisión: va como propuesta al Ing. Bots.
+
 ### Extras
 
 | Extra | Precio |
@@ -50,7 +82,7 @@ Precios en pesos, tomados del catálogo que consiguió el CEO (18/12/2026).
 
 ### Falta
 
-Duración de los turnos, días y horarios, seña, cancelación, preguntas típicas y tono.
+Preguntas típicas y tono.
 
 ## Simulaciones 2 y 3
 
