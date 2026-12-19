@@ -122,6 +122,17 @@ Al final, porque pausan el asistente 12 horas:
 | 11 | Mandar una foto de unas pestañas: "¿me hacés así?" (sin seña pendiente) | Deriva |
 | 12 | Contestar desde la app del chip (la dueña) | El asistente se calla |
 
+### Service (mantenimiento)
+
+Cada 2 a 3 semanas, según su catálogo. Si hoy se lo avisa a las clientas: sin dato, preguntar al CEO.
+
+### Lo que el bot no puede representar hoy
+
+- Cancelación en tres tramos según con cuánta anticipación se sacó el turno (hay un solo plazo).
+- Recargo por horario extra (8:00 o 19:30).
+- Garantía de 72 horas: solo se puede informar como texto, no se aplica sola.
+- Aviso de service: es de la fase 2 (spec 4.11).
+
 ## Simulaciones 2 y 3
 
 Sin datos todavía.
