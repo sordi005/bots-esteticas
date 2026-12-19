@@ -1,6 +1,6 @@
 # Asistente de WhatsApp para estéticas — Especificación
 
-> **Estado:** borrador v0.24 · 18/12/2026 · Autor: Yordi
+> **Estado:** borrador v0.25 · 19/12/2026 · Autor: Yordi
 > **Nombre del producto:** a definir
 
 ## 0. Cómo leer este documento
@@ -128,7 +128,7 @@ Las consultas 8, 10 y 12 **siempre** se derivan a una persona. [D]
 | M3 | **Señas** | Pide la seña, genera el link de Mercado Pago o recibe el comprobante de transferencia, y confirma el turno. | MVP |
 | M4 | **Recordatorios** | Recuerda el turno el día anterior con botones para confirmar, reprogramar o cancelar. | MVP |
 | M5 | **Reporte mensual** | Resumen de métricas para la dueña. | MVP (versión simple) |
-| M6 | **Fidelización** | Aviso de service, reactivación de clientas inactivas, cumpleaños, pedido de reseña en Google. | Fase 2, salvo el aviso de service: antes del piloto (decisión 67; diseño propuesto en 4.11) |
+| M6 | **Fidelización** | Aviso de service, reactivación de clientas inactivas, cumpleaños, pedido de reseña en Google. | Fase 2, salvo el aviso de service: antes del piloto (4.11 y decisiones 67 a 72) |
 | M7 | **Promociones** | Aplica descuentos automáticamente según reglas. En el MVP solo se informan como texto. | Fase 2 |
 | M8 | **Lista de espera** | Si se cancela un turno, avisa a quien estaba esperando ese horario. | Fase 2 |
 | M9 | **Panel de la dueña** | Web para ver agenda, clientas y métricas, y editar precios. | Fase 3 |
@@ -469,9 +469,9 @@ Detalle de los ecos (H13):
 - **[D]** Máximo un mensaje de marketing por clienta cada 14 días, por negocio.
 - Los mensajes de marketing de Meta son los más caros. Hay que medir si recuperan turnos antes de ofrecerlos masivamente.
 
-#### Propuesta 18/12/2026: aviso de service [?]
+#### Aviso de service [D]
 
-> **Estado: propuesta, sin aprobar.** No se implementa hasta que el desarrollador decida los puntos de "Decisiones que faltan". Lo único decidido es adelantarlo a antes del piloto (decisión 67). Reactivación, cumpleaños y reseñas siguen en la fase 2. Todo lo que sigue es [?], aunque no lleve la marca en cada línea.
+> **Estado: aprobado por el desarrollador el 19/12/2026** (decisiones 67 a 72). Todo lo que sigue es [D], aunque no lleve la marca en cada línea, salvo los supuestos de "Cuánto cuesta por mes", que son nuestros y sin datos reales. Reactivación, cumpleaños y reseñas siguen en la fase 2.
 
 **En una línea:** unos días antes de que le toque el mantenimiento, la clienta que aceptó recibe un mensaje con un botón para buscar turno, y desde ahí reserva con el asistente como siempre.
 
@@ -511,7 +511,7 @@ Costo de Meta por cada 100 clientas a las que les toca el service, en la lista e
 | **D. Lo manda la dueña a mano** desde su app, con una lista diaria que le arma el sistema | Como hoy, con ayuda | Cero por clienta; la lista, hasta un mensaje de utilidad por día (unos ARS 904 por mes, en el número de avisos) | **El eco pausa al asistente 12 horas en ese chat (4.8): cuando la clienta contesta "dale, el jueves", nadie le reserva hasta que la dueña la atiende.** Y es el trabajo que queremos sacarle |
 | **E. Cargarlo como utilidad** | La misma plantilla, más barata | ARS 3.768 | Contra las reglas de Meta; arriesga los recordatorios. Descartada |
 
-**Recomendación: A, con el consentimiento pedido dentro de B.** La respuesta a "Confirmo" pregunta si quiere el aviso; al aceptar, se le ofrece dejarlo reservado ya. Las dos cosas van en mensajes libres dentro de la ventana, y cada clienta que reserva en ese momento ahorra los ARS 89,56 del aviso. El aviso intenta primero el mensaje libre y usa la plantilla solo si la ventana está cerrada, como el resto (decisión 35): si está abierta, se cobra como servicio y no como marketing.
+**Elegida: A, con el consentimiento pedido dentro de B.** La respuesta a "Confirmo" pregunta si quiere el aviso; al aceptar, se le ofrece dejarlo reservado ya. Las dos cosas van en mensajes libres dentro de la ventana, y cada clienta que reserva en ese momento ahorra los ARS 89,56 del aviso. El aviso intenta primero el mensaje libre y usa la plantilla solo si la ventana está cerrada, como el resto (decisión 35): si está abierta, se cobra como servicio y no como marketing.
 
 ##### Cuándo se dispara
 
@@ -611,15 +611,13 @@ Con los precios de ejemplo (lifting de pestañas, $22.000), **un solo turno recu
 - **A mano, en desarrollo:** un comando (`pnpm service:notice <negocio> --hoy AAAA-MM-DD`) corre el cierre del día y los avisos como si fuera esa fecha. Solo funciona con `WHATSAPP_TEST_RECIPIENT` cargado, así que todo mensaje va al celular de prueba, y en producción no corre. Deja turnos completados con una fecha simulada: se usa con una clienta de prueba.
 - **Costo de probar:** con la ventana abierta sale como mensaje libre, dentro de los 1.000 gratis. Probar la plantilla real desde el chip de Cepa es un mensaje de marketing (ARS 89,56) y necesita la plantilla creada y aprobada. Sin fuente sobre si Meta la entrega sin un medio de pago cargado: la página solo lo aclara para los mensajes de servicio.
 
-##### Decisiones que faltan
+##### Decisiones tomadas (19/12/2026)
 
-| # | Decisión | Recomendación |
-|---|---|---|
-| 1 | ¿Aviso automático con plantilla de marketing, o lo manda la dueña a mano? | Automático (A), con el consentimiento y la oferta de reservar en la respuesta a "Confirmo" |
-| 2 | ¿Quién paga esos mensajes en el piloto? | El negocio, como el resto de Meta (1.6), avisándole antes el número: unos ARS 3.000 por mes para una lashista |
-| 3 | ¿Cuántos días antes sale? | 3, configurable por negocio |
-| 4 | ¿Se espera a tener cómo marcar ausentes? | No: el texto sirve igual. Se suma si una dueña lo pide |
-| 5 | ¿Se carga el consentimiento de clientas anteriores al asistente (por ejemplo, una lista en papel)? | No en el piloto: se pide por chat y queda registrado |
+1. **Aviso automático** con plantilla de marketing; el consentimiento y la oferta de reservar van en la respuesta a "Confirmo" (decisión 68).
+2. **Los mensajes los paga la estética,** también en el piloto, y se le avisa el número antes de prenderlo: unos ARS 3.000 por mes para una lashista (decisión 69).
+3. **Sale 3 días antes,** configurable por negocio (decisión 70).
+4. **No se espera a tener cómo marcar ausentes:** el texto sirve igual. Se suma si una dueña lo pide (decisión 71).
+5. **Solo lo recibe quien aceptó por chat:** no se cargan permisos en papel (decisión 72).
 
 Antes del primer envío a una clienta real, sumar este mensaje a la revisión legal pendiente (9.2): publicidad y derecho a la baja en la Ley 25.326, sin revisar todavía. El tamaño del trabajo y su lugar en el orden están en la sección 13.
 
@@ -1357,22 +1355,24 @@ El detalle del flujo de ramas, commits y PR está en `CLAUDE.md`.
 | H13 | Coexistencia: ecos y pausa automática | Prueba manual con un número real |
 | H14 | Observabilidad: Sentry, alertas de 10.3, monitor externo y chequeo de la cola en `/health` (10.2) | Alerta de prueba recibida por email, y alerta del monitor con el servidor apagado |
 | **A** | Asistente estable: PRs #25 y #26 de evaluaciones | Evaluaciones en verde con el OK del desarrollador |
-| **Producción** | Render, Frankfurt: servicio, Postgres, backups, secretos, monitor y webhook de Meta a la URL pública. `docs/produccion.md` con cómo se despliega y se restaura | Restauración probada en una base nueva y `/health` en 200 |
-| **Demo** | Datos de ejemplo creíbles, guion `docs/demo.md` y el chip de Cepa apuntando a producción. El video de 60 segundos es opcional | Guion ensayado completo de punta a punta |
 | H15b | Carga de un negocio desde un archivo validado con Zod, en una transacción, con test de aislamiento | Un negocio de prueba cargado y actualizado desde su archivo |
 | **E** | Pendientes de 15 "antes del piloto": cancelación fuera de plazo desde el aviso, mensajes demorados, identidad sin número | Cada uno con su criterio al diseñarlo |
-| **S** [?] | Aviso de service: cierre del día, consentimiento y baja, y el aviso (4.11). Lugar y alcance propuestos el 18/12/2026, sin aprobar | Con la fecha simulada: confirmar un turno, aceptar, recibir el aviso, tocar "Buscar turno" y terminar en una reserva; la baja frena el siguiente |
+| **S** | Aviso de service: cierre del día, consentimiento y baja, y el aviso (4.11) | Con la fecha simulada: confirmar un turno, aceptar, recibir el aviso, tocar "Buscar turno" y terminar en una reserva; la baja frena el siguiente |
+| **Producción** | Arranca cuando pasan las pruebas de punta a punta en la notebook; la fecha la decide el desarrollador (decisión 61). Render, Frankfurt: servicio, Postgres, backups, secretos, monitor y webhook de Meta a la URL pública. `docs/produccion.md` con cómo se despliega y se restaura | Restauración probada en una base nueva y `/health` en 200 |
+| **Demo** | Datos de ejemplo creíbles, guion `docs/demo.md` y el chip de Cepa apuntando a producción. El video de 60 segundos es opcional | Guion ensayado completo de punta a punta |
 | H15a | Alta por Meta: registro insertado (v4 o posterior) con coexistencia, suscripción de la cuenta y plantillas por API (8.1). Una página mínima protegida, no el panel. Espera la verificación y la revisión de la app | Onboarding de un número de prueba con el registro insertado |
 | **Piloto** | Primer cliente real | — |
 | H16 | Reporte mensual (10.4), antes del primer día 1 del piloto. El resumen diario queda para cuando lo pida una dueña | Mensaje recibido en el número de la dueña de prueba |
 
-**[D]** Orden aprobado el 14/12/2026 (detalle abajo). H15b lleva el tag `v0.15.0` y H15a `v0.15.1`; las filas en negrita no llevan tag. La fila S no es parte de ese orden: es la propuesta de abajo.
+**[D]** Orden aprobado el 14/12/2026 (detalle abajo). H15b lleva el tag `v0.15.0` y H15a `v0.15.1`; las filas en negrita no llevan tag. Cambiado dos veces por el desarrollador: el 15/12/2026, Producción pasa después de H15b, E y S; el 19/12/2026 se aprobó S.
 
-### Propuesta 18/12/2026: dónde entra el aviso de service [?]
+**[D] Pruebas de punta a punta antes de pagar Render (15/12/2026).** No se contrata Render hasta probar todo el recorrido con pruebas reales, simulando estéticas, en la notebook del desarrollador con el túnel. Cuando esas pruebas pasan, el desarrollador decide la fecha de Producción.
 
-> **Estado: propuesta, sin aprobar.** El diseño, los costos y las decisiones que faltan están en 4.11.
+### Aviso de service: lugar y piezas [D]
 
-**Lugar: después de E y antes de H15a.** No depende de la verificación de Meta: se prueba con el chip de Cepa. Conviene antes de H15a porque ahí se crean las plantillas por API y se suscriben los webhooks: así `aviso_service` y `user_preferences` entran en el alta del primer cliente sin repetirla. Si E se demora, S1 se puede adelantar: no toca lo mismo.
+> **Estado: aprobado por el desarrollador el 19/12/2026,** con S1 primero. El diseño, los costos y las decisiones están en 4.11.
+
+**Lugar: antes de Producción y de H15a.** No depende de la verificación de Meta: se prueba con el chip de Cepa. Conviene antes de H15a porque ahí se crean las plantillas por API y se suscriben los webhooks: así `aviso_service` y `user_preferences` entran en el alta del primer cliente sin repetirla. S1 va primero y puede avanzar a la par de H15b: no tocan los mismos archivos.
 
 Son tres PRs, en este orden:
 
@@ -1389,7 +1389,7 @@ Son tres PRs, en este orden:
 
 ### Propuesta 14/12/2026: listo para mostrar y piloto mínimo [D]
 
-> **Estado: aprobada por el desarrollador el 14/12/2026.** Sus piezas están en la tabla de hitos de arriba y sus decisiones en el registro (14, decisiones 61 a 66). Sale del pedido de la Etapa 2 de la empresa: el bot y el sistema de kioscos se construyen hasta poder mostrarlos, y recién ahí se buscan pilotos (decisión del 14/12/2026 en la oficina central de Cepa).
+> **Estado: aprobada por el desarrollador el 14/12/2026.** Sus piezas están en la tabla de hitos de arriba y sus decisiones en el registro (14, decisiones 61 a 66). **El orden cambió el 15/12/2026:** Producción (B) va después de D, E y S (decisión 61). Sale del pedido de la Etapa 2 de la empresa: el bot y el sistema de kioscos se construyen hasta poder mostrarlos, y recién ahí se buscan pilotos (decisión del 14/12/2026 en la oficina central de Cepa).
 
 #### Qué anda hoy
 
@@ -1447,7 +1447,7 @@ Plan B: si el servidor o Meta fallan, un video grabado del mismo guion.
 
 #### 3. ¿Piloto sin esperar todo el trámite de Meta?
 
-Revisado el 14/12/2026 en la documentación oficial de Meta. **Respuesta corta: hay una sola vía válida, y para el primer piloto no conviene tomarla.** La recomendación es seguir esperando la verificación y usar ese tiempo en las piezas A a E.
+Revisado el 14/12/2026 en la documentación oficial de Meta. **Respuesta corta: hay una sola vía válida, y para el primer piloto no conviene tomarla.** La recomendación es seguir esperando la verificación y usar ese tiempo en las piezas A a E y S.
 
 | Vía | ¿Sirve? | Por qué (fuente) |
 |---|---|---|
@@ -1464,9 +1464,9 @@ Revisado el 14/12/2026 en la documentación oficial de Meta. **Respuesta corta: 
 - **Requiere código nuevo y delicado:** hoy hay una sola app de Meta para todo el servicio (el App Secret y el token de verificación del webhook van en variables de entorno, 8.1). Con la app de la estética, sus webhooks llegan firmados con otro secreto: habría que guardar el secreto de la app por negocio (cifrado) y validar la firma con el del negocio. Es seguridad (nivel CRÍTICO) y se tira cuando llegue H15a, porque después hay que migrar el número a nuestra app.
 - La documentación no define si "para vos mismo" incluye que un proveedor opere la app por la dueña. **Sin fuente:** habría que preguntarlo a Developer Support de Meta antes de construir nada.
 
-**Costo de los mensajes:** los mensajes de la clienta no se cobran; desde el 1/10/2026, Meta cobra servicio y utilidad, con 1.000 mensajes de servicio gratis por mes y por número; las plantillas fuera de la ventana se cobran por mensaje entregado, en pesos para Argentina desde el 1/4/2026 ([precios](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)). Los montos de Argentina están en la tabla descargable de esa página: sin revisar todavía (sigue en 15). La página comercial de precios no menciona el cambio de octubre: confirmar cuál rige antes de fijar el abono.
+**Costo de los mensajes:** los mensajes de la clienta no se cobran; desde el 1/10/2026, Meta cobra servicio y utilidad, con 1.000 mensajes de servicio gratis por mes y por número; las plantillas fuera de la ventana se cobran por mensaje entregado, en pesos para Argentina desde el 1/4/2026 ([precios](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)). Los montos de Argentina están en 4.11. La página comercial de precios no menciona el cambio de octubre: confirmar cuál rige antes de fijar el abono.
 
-**Recomendación:** no tomar la vía del desarrollador directo para el primer piloto. Cuesta una pieza de seguridad que se tira, una pregunta a Meta sin respuesta asegurada y un onboarding pesado para la dueña, y la verificación se espera entre fines de diciembre y mediados de enero. Mientras tanto se hacen A a E, que no dependen de Meta. **Fecha de revisión:** si al 31/01/2027 la verificación no está aprobada (o la rechazan), se vuelve a evaluar esta vía con la consulta a Developer Support.
+**Recomendación:** no tomar la vía del desarrollador directo para el primer piloto. Cuesta una pieza de seguridad que se tira, una pregunta a Meta sin respuesta asegurada y un onboarding pesado para la dueña, y la verificación se espera entre fines de diciembre y mediados de enero. Mientras tanto se hacen A a E y S, que no dependen de Meta. **Fecha de revisión:** si al 31/01/2027 la verificación no está aprobada (o la rechazan), se vuelve a evaluar esta vía con la consulta a Developer Support.
 
 **La demo sí puede salir ya:** el chip de Cepa es un número propio de Cepa en su cuenta de WhatsApp, con su propio nombre visible. Sin verificar, las respuestas dentro de la ventana no tienen límite y los avisos iniciados por el negocio tienen el de 250 por día: sobra para mostrar.
 
@@ -1475,16 +1475,17 @@ Revisado el 14/12/2026 en la documentación oficial de Meta. **Respuesta corta: 
 | # | Pieza | Qué hace | Qué necesita del desarrollador | Depende de |
 |---|---|---|---|---|
 | A | Asistente estable | Cerrar los PRs #25 y #26 de evaluaciones | Probar #25 a mano; OK para correr las evaluaciones de #26 (cuestan plata) | — |
-| B | Producción en Render | Servicio, Postgres, backups, prueba de restauración, secretos, monitor, webhook de Meta a la URL pública. `docs/produccion.md` con cómo se despliega y se restaura | Crear la cuenta de Render y cargar la tarjeta; cargar los secretos; cambiar la URL del webhook en el panel de Meta | — |
+| D | H15b · Carga por archivo | Comando que carga un negocio desde un archivo validado | Pasar el cuestionario a la primera dueña | — |
+| E | Pendientes de 15 "antes del piloto" | Botón de cancelación fuera de plazo, mensajes demorados, identidad sin número | Decidir el modelo de identidad (8.1) | A |
+| S | Aviso de service | Cierre del día, consentimiento y baja, y el aviso (4.11) | Crear la plantilla, suscribir `user_preferences`, OK para las evaluaciones y la prueba manual | A |
+| B | Producción en Render | Servicio, Postgres, backups, prueba de restauración, secretos, monitor, webhook de Meta a la URL pública. `docs/produccion.md` con cómo se despliega y se restaura | Crear la cuenta de Render y cargar la tarjeta; cargar los secretos; cambiar la URL del webhook en el panel de Meta | D, E, S y las pruebas de punta a punta |
 | C | Demo lista | Seed creíble, guion `docs/demo.md`, el chip de Cepa apuntando a producción con un negocio de demo, ensayo completo | Precios reales de una estética; abrir la app del chip para que no se desconecte; ensayar el guion una vez | A y B |
 | — | **Salir a mostrar** | Reuniones con dueñas: valida las preguntas de 15 y busca el primer piloto | Las reuniones | C |
-| D | H15b · Carga por archivo | Comando que carga un negocio desde un archivo validado | Pasar el cuestionario a la primera dueña | B |
-| E | Pendientes de 15 "antes del piloto" | Botón de cancelación fuera de plazo, mensajes demorados, identidad sin número | Decidir el modelo de identidad (8.1) | A |
 | F | H15a · Alta por Meta | Registro insertado con coexistencia y plantillas por API | Verificación aprobada; enviar la revisión de la app (los videos ya están) | Meta |
-| — | **Piloto** | Primer cliente real con su número | Lo legal (9.2, monotributo); estar la primera semana | B, D, E, F |
+| — | **Piloto** | Primer cliente real con su número | Lo legal (9.2, monotributo); estar la primera semana | B, D, E, F, S |
 | G | H16 recortado · Reporte mensual | El mensaje del día 1 con las métricas de 1.5 | — | Antes del primer día 1 del piloto |
 
-A, B y D no dependen de Meta y se pueden hacer mientras la verificación sigue en revisión. F es la única que espera a Meta.
+A, B, D, E y S no dependen de Meta y se pueden hacer mientras la verificación sigue en revisión. F es la única que espera a Meta.
 
 #### Costos
 
@@ -1501,8 +1502,8 @@ Backups: Render permite restaurar la base a cualquier momento de los últimos 3 
 
 #### Decisiones aprobadas (14/12/2026)
 
-1. **El orden de piezas A → G.**
-2. **Producción en Render ahora, antes de la demo** (USD 13 por mes, Hobby).
+1. **El orden de piezas A → G.** Cambiado el 15/12/2026: D, E y S van antes de B.
+2. **Producción en Render, antes de la demo** (USD 13 por mes, Hobby). Cambiado el 15/12/2026: ya no es "ahora", sino cuando pasen las pruebas de punta a punta en la notebook.
 3. **El chip de Cepa como número de la demo.**
 4. **H15 partido en H15a (alta por Meta) y H15b (carga por archivo), con el panel web a la fase 3.**
 5. **H16 recortado al reporte mensual, antes del primer día 1 del piloto.**
@@ -1576,13 +1577,18 @@ El desarrollador aprobó las 6 el 14/12/2026.
 | 58 | Sentry en la Unión Europea | Estados Unidos | Para la Ley 25.326 la Unión Europea tiene protección adecuada (9.2); no se puede cambiar después |
 | 59 | Las alertas del webhook de Meta salen en el momento | Programar una tarea por cada cambio de cuenta | No guardan ni contestan nada: una alerta es un log con transporte. Una tarea sumaría una fila y una vuelta sin ganar nada |
 | 60 | Aceptar que los chequeos de Sentry Uptime se guarden fuera de la Unión Europea | Otro monitor externo con datos en la UE | Un chequeo de `/health` no lleva datos de las clientas ni ids; otro servicio sumaría otro canal de alertas |
-| 61 | Orden: asistente estable, producción, demo y salir a mostrar; después carga por archivo, pendientes, alta por Meta y piloto | Esperar a Meta para todo | Solo el alta del número de un cliente depende de Meta; la demo y la producción no |
-| 62 | Render en Frankfurt, workspace Hobby (USD 13 por mes), con un export antes de cada deploy con migraciones | Un VPS propio, o el workspace Pro | Plataforma administrada, con migraciones como paso previo y backups restaurables a una base nueva. Pro solo sube la restauración de 3 a 7 días: con el segundo cliente |
+| 61 | Orden: asistente estable, carga por archivo, pendientes y aviso de service; pruebas de punta a punta en la notebook con el túnel, simulando estéticas; después producción, demo y salir a mostrar, alta por Meta y piloto. La fecha de producción la decide el desarrollador cuando pasan esas pruebas (14/12/2026, cambiado el 15/12/2026) | Producción antes de la demo y de la carga por archivo (el orden del 14/12), o esperar a Meta para todo | No pagar un servidor hasta saber que todo anda con pruebas reales. Solo el alta del número de un cliente depende de Meta |
+| 62 | Render en Frankfurt, que se contrata recién cuando pasan las pruebas de punta a punta (decisión 61): workspace Hobby (USD 13 por mes), con un export antes de cada deploy con migraciones | Un VPS propio, o el workspace Pro | Plataforma administrada, con migraciones como paso previo y backups restaurables a una base nueva. Pro solo sube la restauración de 3 a 7 días: con el segundo cliente |
 | 63 | El chip de Cepa, ya en coexistencia, es el número de la demo | El número de prueba de Meta | La dueña prueba desde su celular sin estar en la lista de 5 destinatarios permitidos |
 | 64 | H15 partido: H15b carga por archivo, H15a alta por Meta; el panel web a la fase 3 | El panel completo antes del piloto | El primer negocio casi no cambia; el panel no destraba nada que el archivo no resuelva |
 | 65 | H16 recortado al reporte mensual | Resumen diario y reporte antes del piloto | El reporte es el que sostiene la renovación; el resumen diario espera a que lo pida una dueña |
 | 66 | Esperar la verificación de Meta para el primer cliente; revisar el 31/01/2027 | Que la estética sea desarrolladora directa de su propia app | Pide guardar el secreto de la app por negocio (seguridad que se tira) y un onboarding pesado para la dueña; la documentación no aclara si vale operada por un proveedor |
-| 67 | Adelantar el aviso de service a antes del piloto (18/12/2026). El diseño sigue propuesto (4.11) | Dejarlo en la fase 2 con el resto de la fidelización | La mayoría de las lashistas y manicuras independientes ya se lo recuerdan a sus clientas, y el piloto tiene que probar todo lo que va a hacer el asistente |
+| 67 | Adelantar el aviso de service a antes del piloto (18/12/2026). Diseño aprobado el 19/12/2026 (4.11) | Dejarlo en la fase 2 con el resto de la fidelización | La mayoría de las lashistas y manicuras independientes ya se lo recuerdan a sus clientas, y el piloto tiene que probar todo lo que va a hacer el asistente |
+| 68 | Aviso de service automático con plantilla de marketing, con el permiso pedido en la respuesta a "Confirmo" | Que lo mande la dueña a mano, o cargarlo como utilidad | A mano, el eco pausa al asistente 12 horas y nadie reserva cuando la clienta contesta. Como utilidad va contra las reglas de Meta y arriesga los recordatorios |
+| 69 | Los avisos de service los paga la estética, también en el piloto, avisándole antes | Que los pague Cepa en el piloto | Es como el resto de los mensajes de Meta (1.6) |
+| 70 | El aviso sale 3 días antes, configurable por negocio | El mismo día que se cumple el intervalo | Da tiempo a conseguir un turno cerca de la fecha |
+| 71 | No esperar a poder marcar ausentes para el aviso de service (la tomó el Ing. Bots) | Construir antes el aviso diario con "Ausente" | El texto solo dice que le toca: sirve también si faltó |
+| 72 | Solo recibe el aviso quien aceptó por chat | Cargar permisos previos en papel | Queda registrado con su fecha, sin carga a mano |
 
 ---
 
@@ -1608,7 +1614,6 @@ El desarrollador aprobó las 6 el 14/12/2026.
 | Categoría de Meta para el pedido de reseña | Fase 2 |
 | Inscripción de la base de datos y contrato de encargado de tratamiento | Piloto |
 | Precios vigentes del modelo de IA. Los de Meta para Argentina ya están: marketing ARS 89,562, utilidad y servicio ARS 37,6798 por mensaje, desde el 1/10/2026 y sin cambios en pesos el 1/1/2027 (fuentes en 4.11) | Definir precios del abono |
-| Diseño del aviso de service: las cinco decisiones de 4.11 | Pieza S (13) |
 | Marketing Messages API: la Cloud API no acepta marketing en cuentas creadas desde el 13/4/2027, y en ninguna desde el 13/10/2027 (4.11). Afecta al aviso de service: pasar su envío a esa API | Abril de 2027 |
 | Lista oficial de feriados nacionales 2027 (todavía no publicada al 24/11/2026). Los inamovibles ya están cargados (migración 0023); faltan los trasladables: Güemes, San Martín, Diversidad Cultural y Soberanía Nacional (el 20/11/2027 cae sábado: viernes 19 o lunes 22, según decida Jefatura de Gabinete). El primero, Güemes, entra en la anticipación de 30 días alrededor del 22/5/2027 | Mayo de 2027 |
 | Meta clasificó la plantilla `reserva_vencida` como marketing, no como utilidad (8.1), seguramente por la invitación a pedir otro horario: sale más cara y tiene límites de envío por persona. Casi nunca se usa, porque la clienta reservó por chat hace menos de una hora y el aviso entra como mensaje libre; solo saldría con un plazo de seña de casi un día. Decidido en H10: queda así. Revisar con un negocio real si usa plazos largos | Piloto |
