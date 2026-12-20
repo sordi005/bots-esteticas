@@ -20,6 +20,7 @@ import { paymentJobHandler } from './modules/mercadopago/payment-processing.js';
 import { reminderJobHandler } from './modules/notifications/appointment-reminders.js';
 import { notificationJobHandler, type NotificationSenderDependencies } from './modules/notifications/outbox.js';
 import { reservationExpiryJobHandler } from './modules/notifications/reservation-expiry.js';
+import { dayClosingJobHandler } from './modules/scheduling/day-closing.js';
 import type { WhatsAppClient } from './modules/whatsapp/client.js';
 
 export interface WorkerDependencies {
@@ -60,6 +61,8 @@ export function buildWorker(dependencies: WorkerDependencies): JobRunner {
     expire_reservation: reservationExpiryJobHandler({ db, logger, now, ...(mercadoPago ? { mercadoPago } : {}) }),
     // Las revisiones periódicas de las alertas (H14, 10.3).
     check_alerts: alertChecksJobHandler({ db, logger, now }),
+    // Los turnos que ya terminaron pasan a completados (S1, 4.4).
+    close_day: dayClosingJobHandler({ db, logger, now }),
   };
 
   if (conversations) {

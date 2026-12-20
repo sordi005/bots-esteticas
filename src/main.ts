@@ -10,6 +10,7 @@ import { completeMercadoPagoConnection } from './modules/mercadopago/connection.
 import { recordPaymentNotification } from './modules/mercadopago/notification.js';
 import { oauthRedirectUri } from './modules/mercadopago/oauth.js';
 import type { MercadoPagoRoutesOptions } from './modules/mercadopago/routes.js';
+import { scheduleDayClosings } from './modules/scheduling/day-closing.js';
 import { createWhatsAppClient } from './modules/whatsapp/client.js';
 import { withRecipientOverride } from './modules/whatsapp/recipient-override.js';
 import { alertAccountChanges, alertFailedDeliveries } from './modules/whatsapp/webhook-alerts.js';
@@ -220,6 +221,10 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 // La revisión de alertas de cada negocio activo (10.3) arranca ahora y se reprograma sola.
 const alertChecks = await scheduleAlertChecks(database.db, new Date());
 logger.info({ tenants: alertChecks }, 'Revisión de alertas programada');
+
+// El cierre del día de cada negocio activo (4.4): completa lo atrasado ahora y sigue a las 23.
+const dayClosings = await scheduleDayClosings(database.db, new Date());
+logger.info({ tenants: dayClosings }, 'Cierre del día programado');
 
 worker.start();
 await server.listen({ host: config.host, port: config.port });

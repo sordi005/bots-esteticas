@@ -411,6 +411,41 @@ export async function changeAppointmentStatus(
   });
 }
 
+// ─── Cierre del día (S1) ───────────────────────────────────────────────────────
+
+/**
+ * Completa un turno confirmado que terminó (con su margen) antes de `endedBy` (4.4). Lo verifica con el
+ * turno bloqueado: entre que la tarea lo listó y este momento, se pudo mover o cancelar. Devuelve si lo
+ * completó. No avisa a nadie.
+ */
+export async function completeFinishedAppointment(
+  db: NodePgDatabase,
+  input: { tenantId: string; appointmentId: string; endedBy: Date; now: Date },
+): Promise<boolean> {
+  const { tenantId, appointmentId, endedBy, now } = input;
+
+  return db.transaction(async (tx) => {
+    await lockScheduleOfAppointment(tx, { tenantId, appointmentId });
+    const [current] = await tx
+      .select({ status: appointments.status, timeRange: appointments.timeRange })
+      .from(appointments)
+      .where(and(eq(appointments.tenantId, tenantId), eq(appointments.id, appointmentId)))
+      .for('update');
+    if (current?.status !== 'CONFIRMED' || current.timeRange.end.getTime() > endedBy.getTime()) return false;
+
+    await applyStatusChange(tx, {
+      tenantId,
+      appointmentId,
+      from: 'CONFIRMED',
+      to: 'COMPLETED',
+      actor: 'system',
+      reason: 'Cierre del día',
+      now,
+    });
+    return true;
+  });
+}
+
 // ─── Vencer y confirmar asistencia (H10) ───────────────────────────────────────
 
 export type ExpiryResult =

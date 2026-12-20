@@ -264,6 +264,11 @@ Nombres en el código:
 - **[D]** Reprogramar no cambia el estado del turno: cambia el horario y se registra como evento de auditoría de tipo "reprogramación", con el horario anterior. Las reprogramaciones de un turno se cuentan con esos eventos (sección 4.5). Solo se reprograma un turno que ocupa el horario, y nunca lo hace una tarea programada.
 - **[D]** Marcar un turno como ausente suma una ausencia a la clienta, que usa la regla de seña "solo clientas con ausencias previas".
 - **[S]** A las 21 la dueña recibe los turnos del día para marcar ausentes (sección 4.8). A las 23, la tarea de cierre del día pasa a `COMPLETADO` los turnos confirmados que no se marcaron como ausentes.
+- **[D] Cierre del día (S1):**
+  - Completa los confirmados que terminaron, con su margen, antes del último cierre (las 23, hora del negocio). Uno que a esa hora todavía no terminó se completa al día siguiente.
+  - Al arrancar el servidor corre una vez, para ponerse al día con los cierres que se perdieron. No completa los turnos de hoy antes de las 23: la dueña todavía puede marcar ausentes.
+  - No le avisa a nadie. El evento del turno queda en el calendario (8.4) y la seña no cambia. Desde ahí, la clienta deja de contar como nueva para la seña (4.5).
+  - Solo en negocios activos. Los turnos con la seña en verificación no se cierran.
 
 ### 4.5 Señas
 
@@ -477,7 +482,7 @@ Detalle de los ecos (H13):
 
 ##### Qué falta hoy en el código
 
-- **Ningún turno llega a `COMPLETADO`.** La tarea de cierre del día (4.4) está escrita en este documento, pero no existe en el código, y la dueña tampoco tiene cómo marcar un ausente: ese mensaje es parte del aviso diario (4.8), que quedó para cuando lo pida una dueña (decisión 65). Sin cierre del día no hay "último turno completado". Además hoy la regla de seña "solo clientas nuevas" (4.5) toma a todas como nuevas, porque cuenta turnos completados. El cierre del día es la primera pieza.
+- **El cierre del día entra con S1 (4.4):** hasta ahí ningún turno llegaba a `COMPLETADO`, así que no había "último turno completado", y la regla de seña "solo clientas nuevas" (4.5) tomaba a todas como nuevas. La dueña sigue sin cómo marcar un ausente: ese mensaje es parte del aviso diario (4.8), que quedó para cuando lo pida una dueña (decisión 65).
 - El servicio ya tiene su intervalo (`maintenance_interval_days`) y la clienta su fecha de consentimiento (`marketing_consent_at`), pero nada los usa.
 
 ##### Qué dice Meta (revisado el 18/12/2026, documentación oficial)
@@ -916,7 +921,7 @@ Los estados que ocupan el horario en la restricción son los mismos que define l
 
 **[S]** El worker revisa cada 1 segundo, con una sola vuelta para todos los tipos de tarea. El agrupado de mensajes (5.2) necesita contestar pocos segundos después del último mensaje: revisando cada 30 segundos, la clienta podría esperar más de medio minuto. La consulta usa un índice parcial, así que el costo es despreciable.
 
-Tipos de tarea: procesar conversación, enviar un aviso (H9), procesar la respuesta de la dueña (H9), volver a avisar de una seña en verificación (H9), recordatorio (H10), vencimiento de reserva provisoria (H10), procesar un pago de Mercado Pago (H11), renovar el token de Mercado Pago (H11), copiar los bloqueos del calendario de una profesional (H12), reflejar un turno en el calendario (H12), revisar alertas (H14, 10.3), resumen diario, cierre del día (marcar completados), reporte mensual. Reanudar el asistente no es una tarea: la pausa vence por fecha (4.8).
+Tipos de tarea: procesar conversación, enviar un aviso (H9), procesar la respuesta de la dueña (H9), volver a avisar de una seña en verificación (H9), recordatorio (H10), vencimiento de reserva provisoria (H10), procesar un pago de Mercado Pago (H11), renovar el token de Mercado Pago (H11), copiar los bloqueos del calendario de una profesional (H12), reflejar un turno en el calendario (H12), revisar alertas (H14, 10.3), cierre del día (S1, 4.4), resumen diario, reporte mensual. Reanudar el asistente no es una tarea: la pausa vence por fecha (4.8).
 
 **[D] Avisos (H9):** un aviso (a la dueña o a la clienta, fuera de la respuesta del asistente) se guarda en la tabla `notifications` **en la misma transacción** que el cambio que lo origina: la derivación, el comprobante, la cancelación, la respuesta de la dueña. Lo envía después la tarea "enviar un aviso", con los reintentos de siempre. Así un cambio y su aviso no pueden quedar desparejos aunque falle la red en el medio. **[D]** Desde H10, junto con el mensaje se guarda su versión con plantilla (8.1), escrita también por el código: si Meta rechaza el mensaje libre por estar fuera de la ventana de 24 horas (error 131047), la misma ejecución envía la plantilla. Los recordatorios salen siempre con plantilla.
 

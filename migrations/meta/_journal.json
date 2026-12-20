@@ -176,6 +176,13 @@
       "when": 1795739800306,
       "tag": "0024_observabilidad",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797725337122,
+      "tag": "0025_cierre_del_dia",
+      "breakpoints": true
     }
   ]
 }
