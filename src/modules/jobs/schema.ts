@@ -21,6 +21,8 @@ export const jobKind = pgEnum('job_kind', [
   'sync_appointment_event',
   // Observabilidad (H14): las revisiones periódicas de las alertas de un negocio (10.3).
   'check_alerts',
+  // Cierre del día (S1): completar los turnos de un negocio que ya terminaron (4.4).
+  'close_day',
 ]);
 
 export const jobStatus = pgEnum('job_status', ['pending', 'running', 'done', 'failed']);
