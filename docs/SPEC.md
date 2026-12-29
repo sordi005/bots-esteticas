@@ -1,6 +1,6 @@
 # Asistente de WhatsApp para estéticas — Especificación
 
-> **Estado:** borrador v0.25 · 19/12/2026 · Autor: Yordi
+> **Estado:** borrador v0.26 · 29/12/2026 · Autor: Yordi
 > **Nombre del producto:** a definir
 
 ## 0. Cómo leer este documento
@@ -1594,6 +1594,8 @@ El desarrollador aprobó las 6 el 14/12/2026.
 | 70 | El aviso sale 3 días antes, configurable por negocio | El mismo día que se cumple el intervalo | Da tiempo a conseguir un turno cerca de la fecha |
 | 71 | No esperar a poder marcar ausentes para el aviso de service (la tomó el Ing. Bots) | Construir antes el aviso diario con "Ausente" | El texto solo dice que le toca: sirve también si faltó |
 | 72 | Solo recibe el aviso quien aceptó por chat | Cargar permisos previos en papel | Queda registrado con su fecha, sin carga a mano |
+| 73 | El producto se destaca, en este orden, por facilidad de uso, estética y seguridad (CEO, 29/12/2026) | Priorizar otras cosas | Es lo que tiene que notar quien lo ve. Las reglas no negociables de `CLAUDE.md` no cambian |
+| 74 | El chip de Cepa (decisión 63) se usa para las pruebas hasta que el bot esté listo para producción; después pasa a ser el número de la empresa (CEO, 29/12/2026) | Comprar otro chip ahora | No hace falta gastar todavía. Para hacer demos después de ese pase va a hacer falta otro número |
 
 ---
 
