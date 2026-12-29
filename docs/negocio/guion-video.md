@@ -53,7 +53,8 @@ Hacerlo con el Ing. Bots en la sesión: él revisa la base antes de prender y pr
 | 7 | Pedís que preparen el chat, silenciás notificaciones y grabás la pantalla | Una toma limpia | Se prepara el chat de nuevo y se repite |
 | 8 | `Ctrl+C` en las dos terminales | Vuelven a quedar libres. Mandás "hola" y **no** contesta | Avisás: no dejes el bot prendido |
 
-El ensayo gasta unos centavos de la clave de Anthropic. El tope es de 30 mensajes por hora: pasado ese
+El ensayo usa el modelo real y gasta de la clave de Anthropic: menos de US$ 0,01 por charla (estimado con la
+última corrida de evaluaciones: US$ 0,109 en 174 intentos). El tope es de 30 mensajes por hora: pasado ese
 número, el bot no contesta. Puede llegarte un mail de alerta por una derivación vieja sin resolver: es de
 las pruebas de diciembre.
 
@@ -68,11 +69,52 @@ las pruebas de diciembre.
 5. Antes del ensayo y de cada toma: cancelar por chat el turno anterior, y después dejar la conversación en
    `active`, con `paused_until` en null y `resumed_at` con la hora actual, para que arranque de cero.
 
+## Respaldo de cada paso
+
+"Sin modelo" son tests de `tests/integration/`, corridos y en verde el 29/12. "Con modelo real" son casos de
+`tests/evals/cases.ts`, en verde el 16/12 (58 de 58); no se volvieron a correr porque cuestan plata.
+
+| Paso | Sin modelo | Con modelo real | Queda a ensayar |
+|---|---|---|---|
+| 1 Precio | `evals-harness` | `precio_semi_simple` ($18.000) | Que mencione también los $16.000 en efectivo |
+| 2 Horarios | `tool-check-availability` | `disponibilidad_viernes_tarde` | Que entienda "el martes" con la fecha real |
+| 3 Elegir y pedir nombre | `tool-resolve-choice`, `agent-responder` | `reserva_pide_nombre` | — |
+| 4 Reserva y seña | `tool-create-booking` | `reserva_completa` ($5.400 y alias), `reserva_nombre_despues` | — |
+| 5 Comprobante | `deposit-receipts`, `agent-responder` | `sena_comprobante` | Que la imagen real llegue y se reenvíe en el aviso |
+| 6 Aviso a la dueña | `deposit-flow` | No usa modelo | Cómo se ve en el celular |
+| 7 Recibida | `deposit-flow` | No usa modelo | Cómo se ve en el celular |
+
+**A ensayar:** la charla entera de corrido por WhatsApp. Ningún test la cubre de punta a punta.
+
+## Mensajes acumulados mientras el bot está apagado
+
+Leído en `inbox.ts` y `processing.ts`:
+
+- **No se descartan por viejos.** Si Meta los entrega al prender, el bot los contesta, todos los de una misma
+  persona juntos en una sola respuesta. No está verificado cuánto tiempo reintenta Meta la entrega.
+- Lo único que vence es una respuesta ya escrita que no se pudo enviar: se descarta a los 5 minutos.
+- No contesta si el negocio no está activo o si esa conversación está pausada.
+- Si el número no pertenece a ningún negocio cargado, el mensaje se ignora.
+
+El 29/12 la base no tenía mensajes sin procesar ni respuestas o avisos pendientes de enviar.
+
+## Propuesta para Santiago: lista de teléfonos permitidos
+
+**Qué es:** una lista de celulares a los que el bot puede contestar. Lo que escriba cualquier otro se guarda,
+pero no se contesta. Hoy ese control no existe. `WHATSAPP_TEST_RECIPIENT` no lo reemplaza: manda todas las
+respuestas a un solo celular, pero igual procesa a cualquiera que escriba.
+
+**Recomendación:** no hace falta para este video, que usa el número de prueba. Hacerla **antes** de asignarle
+el 1806 a un negocio o de que pruebe una estética real. Es un cambio chico, con su test. Sin ella, la única
+protección es no darle el número a nadie. No está programada: espera la decisión de Santiago.
+
 ## Qué está probado y qué no (29/12/2026)
 
-**Probado:** la última versión arranca con la base migrada y `/health` da bien; el cierre del día completó
-los turnos viejos; el recorrido del guion pasa en los tests automáticos por partes, con un modelo simulado
-y sin enviar mensajes. Se corrigió en la base la seña, que estaba en Mercado Pago.
+**Probado:** la última versión arranca con la base migrada y sin claves, `/health` da bien y el cierre del día
+completó los turnos viejos sin enviar mensajes. Los pasos del guion, por partes, como dice la tabla. Se
+corrigió en la base la seña, que estaba en Mercado Pago.
 
-**Sin probar:** la charla entera por WhatsApp con esta versión, si la clave de WhatsApp sigue vigente, y si
-el 1806 sigue conectado a la API (no hace falta para este video). El último ensayo real fue el 16/12.
+**Sin probar:** la charla entera por WhatsApp, si la clave de WhatsApp sigue vigente y si el 1806 sigue
+conectado a la API (no hace falta para este video). El último ensayo real fue el 16/12.
+
+**Fecha de grabación:** sin confirmar hasta el ensayo con Santiago.
